@@ -1,0 +1,7 @@
+# Generated: point downstream packages at the ONNX Runtime used to build mpcnet.
+if(NOT onnxruntime_DIR AND EXISTS "@_ORT_CONFIG_DIR@/onnxruntimeConfig.cmake")
+    set(onnxruntime_DIR "@_ORT_CONFIG_DIR@")
+endif()
+if(EXISTS "@_ORT_PREFIX@")
+    list(PREPEND CMAKE_PREFIX_PATH "@_ORT_PREFIX@")
+endif()

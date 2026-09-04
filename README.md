@@ -172,6 +172,37 @@ git submodule update --init --recursive
 cd ~/ros2_ws
 rosdep install --from-paths src --ignore-src -r -y
 ```
+if wrong like this,
+
+```bash
+ganhe@ROG-Strix:~/project/ocs2_ros2_ws$ rosdep install --from-paths src --ignore-src -r -y
+
+ERROR: your rosdep installation has not been initialized yet.  Please run:
+
+    sudo rosdep init
+    rosdep update
+```    
+you might slove it by
+```bash
+wget http://fishros.com/install -O fishros && . fishros
+```
+
+then
+
+```bash
+rosdepc install --from-paths src --ignore-src -r -y
+```
+
+* Build the whole workspace
+
+```bash
+cd ~/ros2_ws
+colcon build --symlink-install
+```
+
+> **Note:** The RaiSim simulation packages (`ocs2_raisim_core`, `ocs2_legged_robot_raisim`) are excluded
+> from the workspace build by default, because RaiSim is proprietary software that must be licensed and
+> installed manually. See Section 4.2 for how to re-enable them.
 
 ## 3. Basic Examples
 
@@ -344,6 +375,18 @@ https://github.com/user-attachments/assets/d29551b7-2ac7-428d-9605-f782193bcaf2
 ![perceptive_hurdles](.images/perception_hurdles.png)
 
 ### 4.2 [RaiSim Simulation](advance%20examples/ocs2_raisim/)
+
+> **Note:** The RaiSim packages (`ocs2_raisim_core` and `ocs2_legged_robot_raisim`) are **skipped by default**
+> via a `COLCON_IGNORE` file in `advance examples/ocs2_raisim/`. RaiSim is a proprietary physics simulator:
+> it cannot be installed with apt/rosdep and requires a license (free for education) plus a manual
+> installation to `~/raisimLib/raisim/linux`. Without that installation a plain `colcon build` fails on
+> `ocs2_raisim_core` with `Could not find a package configuration file provided by "raisim"`.
+>
+> To build these packages:
+> 1. Apply for a license at [raisim.com/education](https://www.raisim.com/education) and install RaiSim
+>    to `~/raisimLib/raisim/linux` (the prefix expected by `ocs2_raisim_core/CMakeLists.txt`).
+> 2. Remove the ignore file: `rm "advance examples/ocs2_raisim/COLCON_IGNORE"`.
+> 3. Build with `colcon build --packages-up-to ocs2_legged_robot_raisim --symlink-install`.
 
 ![raisim](.images/raisim.png)
 
