@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 27.04.20.
 //
+// 先 modeSequence → 每腿接触标志，再扫一遍找出连续着地段。
+// 边界着地用 NaN 表示“在视野外就开始/结束”。
+//
 
 #include "ocs2_switched_model_interface/logic/SingleLegLogic.h"
 

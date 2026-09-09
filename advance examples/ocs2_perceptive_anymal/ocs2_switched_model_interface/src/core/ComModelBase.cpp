@@ -1,8 +1,11 @@
 /*
- * ComModelBase.h
+ * ComModelBase.cpp
  *
  *  Created on: Aug 10, 2017
  *      Author: farbod
+ *
+ * weightCompensatingInputs：mg 沿世界 +z 均分给着地腿，再旋到机体系写入 input 前 12 维。
+ * 重力常数写死 9.81。关节速度保持 0。
  */
 
 #include "ocs2_switched_model_interface/core/ComModelBase.h"

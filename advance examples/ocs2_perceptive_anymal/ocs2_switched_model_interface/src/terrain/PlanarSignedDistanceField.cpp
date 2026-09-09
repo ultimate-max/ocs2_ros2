@@ -1,6 +1,6 @@
-//
-// Created by rgrandia on 08.09.22.
-//
+/*
+ * 平面 SDF：距离是正交有符号距离，梯度是常值法向。
+ */
 
 #include "ocs2_switched_model_interface/terrain/PlanarSignedDistanceField.h"
 

@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 29.04.20.
-//
+/*
+ * 无限平面地形。查询切平面时只把原点沿重力投过去，姿态不变。
+ * 惩罚函数在平面上没有候选，直接忽略。
+ */
 
 #include "ocs2_switched_model_interface/terrain/PlanarTerrainModel.h"
 
@@ -12,6 +13,7 @@ namespace switched_model {
     TerrainPlane PlanarTerrainModel::getLocalTerrainAtPositionInWorldAlongGravity(
         const vector3_t &positionInWorld, std::function<scalar_t(const vector3_t &)> penaltyFunction) const {
         // Project point to plane to find new center, orientation stays the same
+        // 惩罚在无限平面上用不上，原点沿重力投影即可。
         return {
             projectPositionInWorldOntoPlaneAlongGravity(positionInWorld, terrainPlane_),
             terrainPlane_.orientationWorldToTerrain

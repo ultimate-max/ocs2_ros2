@@ -1,5 +1,9 @@
 //
-// Created by rgrandia on 15.03.21.
+// testProblemFormulation.cpp
+//
+// 组装 loopshaping 接口后，对增广动力学 / 约束 / 代价做耗时基准。
+// 观测状态是 getInitialState()（48 维），输入仍取 24 维零向量。
+// TargetTrajectories 只填 24 维系统状态。
 //
 
 #include <gtest/gtest.h>

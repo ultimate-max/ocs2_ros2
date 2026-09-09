@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 26.07.21.
-//
+/*
+ * 关节力矩双边软限幅。τ 由 precomputation 近似，依赖接触力和关节角。
+ * offset_ 抵消名义力矩处的屏障值，避免限幅很宽时出现大负代价。
+ */
 
 #include "ocs2_switched_model_interface/cost/TorqueLimitsSoftConstraint.h"
 
@@ -36,7 +37,7 @@ namespace switched_model {
 
     scalar_t TorqueLimitsSoftConstraint::getValue(const joint_coordinate_t &jointTorques) const {
         const joint_coordinate_t upperBoundTorqueOffset = torqueLimits_ - jointTorques;
-        const joint_coordinate_t lowerBoundTorqueOffset = torqueLimits_ + jointTorques; // = qd - (-qd_limit)
+        const joint_coordinate_t lowerBoundTorqueOffset = torqueLimits_ + jointTorques; // h_lower = τ - (-τ_lim)
 
         return upperBoundTorqueOffset.unaryExpr([&](scalar_t hi) {
                    return jointTorquePenalty_->getValue(0.0, hi);
@@ -50,7 +51,6 @@ namespace switched_model {
         const VectorFunctionLinearApproximation &jointTorquesDerivative) const {
         const joint_coordinate_t upperBoundTorqueOffset = torqueLimits_ - jointTorquesDerivative.f;
         const joint_coordinate_t lowerBoundTorqueOffset = torqueLimits_ + jointTorquesDerivative.f;
-        // = qd - (-qd_limit)
 
         ScalarFunctionQuadraticApproximation cost;
         cost.f = upperBoundTorqueOffset.unaryExpr([&](scalar_t hi) {
@@ -81,6 +81,7 @@ namespace switched_model {
             const int jointStartStateIndex = 2 * BASE_COORDINATE_SIZE + 3 * leg;
 
             // Shorthand for blocks of the full derivatives.
+            // 该腿力矩只依赖本腿关节和本腿接触力，Hessian 按 3×3 块填写。
             const auto dhdjoints = jointTorquesDerivative.dfdx.block<3, 3>(torqueStartIndex, jointStartStateIndex);
             const auto dhdforce = jointTorquesDerivative.dfdu.block<3, 3>(torqueStartIndex, forceStartIndex);
             const auto dpenaltydh = penaltyDerivatives.segment<3>(torqueStartIndex);

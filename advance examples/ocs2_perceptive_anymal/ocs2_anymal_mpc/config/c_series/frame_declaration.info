@@ -1,3 +1,10 @@
+; =============================================================================
+; frame_declaration.info —— 与 ocs2_anymal_models/urdf/frame_declaration_anymal_c.info
+; 相同的 URDF 名字对照。getAnymalInterface 从本目录读这一份。
+;
+; 足序 LF, RF, LH, RH；每腿 HAA, HFE, KFE。改 URDF 关节名时两份一起改。
+; =============================================================================
+
 root    base
 
 left_front {

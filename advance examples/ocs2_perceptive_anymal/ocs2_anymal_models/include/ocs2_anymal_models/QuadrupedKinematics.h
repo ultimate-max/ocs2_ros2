@@ -1,3 +1,15 @@
+//
+// 基于 Pinocchio 的四足正运动学。
+//
+// 实现 switched_model::KinematicsModelBase。Pinocchio 模型是固定基的：
+// 浮基被钉在原点，所以「世界系」就是机体系，返回量全部相对 base 表达。
+//
+// 输入关节向量永远是 OCS2 12 维（LF,RF,LH,RH × HAA,HFE,KFE），内部会
+// 经 QuadrupedPinocchioMapping 重排再送给 Pinocchio。
+//
+// 模板 SCALAR_T：scalar_t 给运行时，ad_scalar_t 给自动微分。
+//
+
 #pragma once
 
 #include <array>
@@ -28,11 +40,18 @@ class QuadrupedKinematics final : public switched_model::KinematicsModelBase<SCA
 
   QuadrupedKinematics<SCALAR_T>* clone() const override;
 
+  /** 零位下髋根相对 base 的位置。构造时算一次，之后当几何常量用。 */
   switched_model::vector3_s_t<SCALAR_T> baseToLegRootInBaseFrame(size_t footIndex) const override;
 
+  /** 足端相对 base 的位置。footIndex 是 OCS2 足序 0=LF .. 3=RH。 */
   switched_model::vector3_s_t<SCALAR_T> positionBaseToFootInBaseFrame(
       size_t footIndex, const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions) const override;
 
+  /**
+   * 返回 6x3 足端 Jacobian block，OCS2 行序为 [angular; linear]。
+   * Pinocchio 给的是 [linear; angular]，实现里会交换两块。
+   * 参考系：LOCAL_WORLD_ALIGNED（原点在足端、轴与世界/base 对齐）。
+   */
   joint_jacobian_block_t baseToFootJacobianBlockInBaseFrame(
       size_t footIndex, const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions) const override;
 
@@ -43,6 +62,7 @@ class QuadrupedKinematics final : public switched_model::KinematicsModelBase<SCA
       size_t footIndex, const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions,
       const switched_model::joint_coordinate_s_t<SCALAR_T>& jointVelocities) const override;
 
+  /** 按 declaration 的 link/offset/radius 计算碰撞球中心和半径。 */
   std::vector<CollisionSphere> collisionSpheresInBaseFrame(
       const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions) const override;
 
@@ -61,6 +81,7 @@ class QuadrupedKinematics final : public switched_model::KinematicsModelBase<SCA
     return pinocchioInterface;
   }
 
+  // 固定浮基于原点，仅用关节 q 更新指定 frame 的 base 相对位姿。
   switched_model::vector3_s_t<SCALAR_T> relativeTranslationInBaseFrame(const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions,
                                                                        std::size_t frame) const;
   switched_model::matrix3_s_t<SCALAR_T> relativeOrientationInBaseFrame(const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions,

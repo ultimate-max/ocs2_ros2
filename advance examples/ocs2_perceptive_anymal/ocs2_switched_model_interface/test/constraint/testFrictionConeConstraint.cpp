@@ -1,5 +1,13 @@
 //
-// Created by rgrandia on 19.09.19.
+// testFrictionConeConstraint.cpp
+//
+// 验证摩擦锥数学核（地形系 / 机体系）的两条不变量：
+//   1. 二次模型与有限差分一致（关掉 hessianDiagonalShift，否则 Hessian 被故意偏移）
+//   2. Hessian 负定（加上对角偏移之后，特征值上界 < 0）
+//
+// 力在地形系：z=法向。机体系测试会随机姿态和地形旋转，容差更松，
+// 因为 body→terrain 的非线性被 Gauss-Newton 丢掉了一部分。
+// 这里测的是 friction_cone::* 函数，不是 FrictionConeCost。
 //
 
 #include <gtest/gtest.h>

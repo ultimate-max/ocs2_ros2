@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 06.07.21.
-//
+/*
+ * 构造 DDP / SQP 的 MPC 对象，并把四足的 ReferenceManager、同步模块接上。
+ *
+ * DDP 需要 rollout 做前向积分；SQP 的构造函数不接收 rollout。
+ * 都不启动 ROS，只返回 MPC_BASE。
+ */
 
 #include "ocs2_quadruped_interface/QuadrupedMpc.h"
 

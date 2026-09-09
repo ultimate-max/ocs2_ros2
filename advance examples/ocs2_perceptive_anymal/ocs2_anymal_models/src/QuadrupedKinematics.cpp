@@ -1,3 +1,11 @@
+/*
+ * Pinocchio 正运动学。固定基模型里 q 只有 12 个关节，forwardKinematics 之后
+ * updateFramePlacement 给出的就是相对 base 的位姿。
+ *
+ * Jacobian：Pinocchio LOCAL_WORLD_ALIGNED 行序是 [linear; angular]，OCS2 要
+ * [angular; linear]，baseToFootJacobianBlockInBaseFrame 里交换两块。
+ * 只取该腿 3 列（Pinocchio 足下标 * 3）。
+ */
 #include "ocs2_anymal_models/QuadrupedKinematics.h"
 
 // Pinocchio
@@ -17,6 +25,7 @@ QuadrupedKinematics<SCALAR_T>::QuadrupedKinematics(const FrameDeclaration& frame
                                                    const ocs2::PinocchioInterface& pinocchioInterface)
     : pinocchioInterfacePtr_(new PinocchioInterface_s_t(castPinocchioInterface(pinocchioInterface))),
       pinocchioMapping_(frameDeclaration, pinocchioInterface) {
+  // 零位下缓存髋根位置，避免运行时重复计算该几何常量。
   for (size_t footIndex = 0; footIndex < switched_model::NUM_CONTACT_POINTS; ++footIndex) {
     switched_model::joint_coordinate_s_t<SCALAR_T> zeroConfiguration;
     zeroConfiguration.setZero();
@@ -60,7 +69,7 @@ auto QuadrupedKinematics<SCALAR_T>::baseToFootJacobianBlockInBaseFrame(
   joint_jacobian_t J;
   pinocchio::computeFrameJacobian(model, data, pinocchioJointPositions, frameId, pinocchio::ReferenceFrame::LOCAL_WORLD_ALIGNED, J);
 
-  // In Pinocchio, the first three coordinates of J represent linear part and the last three coordinates represent angular part. But it
+  // Pinocchio 行序为 [linear; angular]，OCS2 约定为 [angular; linear]，必须交换两块。
   // is the other way round in OCS2. Swap linear and angular parts to stick to the originally used OCS2's convention.
   joint_jacobian_block_t res;
   res.template block<3, 3>(0, 0) = J.template block<3, 3>(3, pinocchioMapping_.getPinocchioFootIndex(footIndex) * 3u);

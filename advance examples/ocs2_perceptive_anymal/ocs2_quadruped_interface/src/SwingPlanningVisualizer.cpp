@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 30.04.20.
-//
+/*
+ * 求解前把 SwingTrajectoryPlanner 的名义落足和摆动速度箭头发到 RViz。
+ * 每条摆动轨迹消息先带一个 DELETEALL，清掉上一周期的箭头。
+ */
 
 #include "ocs2_quadruped_interface/SwingPlanningVisualizer.h"
 

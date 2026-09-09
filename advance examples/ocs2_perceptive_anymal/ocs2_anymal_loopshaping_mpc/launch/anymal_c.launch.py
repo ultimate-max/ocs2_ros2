@@ -1,3 +1,10 @@
+"""
+anymal_c.launch.py —— loopshaping MPC 交互演示入口。
+
+配置仍用本包 c_series；targetCommand.info 复用 ocs2_anymal_mpc 那一份。
+过障请改用 perceptive_mpc_demo.launch.py。
+"""
+
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource

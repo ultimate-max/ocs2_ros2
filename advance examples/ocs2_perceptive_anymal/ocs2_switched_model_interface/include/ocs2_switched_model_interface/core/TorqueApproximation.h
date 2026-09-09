@@ -1,6 +1,12 @@
 //
 // Created by rgrandia on 08.12.21.
 //
+// 关节力矩的静力学近似：τ = −J_v^T λ，忽略腿惯性。
+//
+// J_v 是单腿雅可比下 3 行（机体系线速度部分），λ 是该腿机体系接触力。
+// 输出 12 维，每腿 3 个关节力矩，顺序 LF-RF-LH-RH × [HAA, HFE, KFE]。
+// 摆动腿若 λ=0 则对应力矩也为 0。
+//
 
 #pragma once
 
@@ -9,6 +15,7 @@
 
 namespace switched_model {
     /**
+     * 忽略腿动力学，用 τ = −J(q)^T F 近似关节力矩。F 在机体系。
      * Approximate joint torques with J(q)^T F, i.e. neglecting leg dynamics.
      */
     template<typename SCALAR_T>

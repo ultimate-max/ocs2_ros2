@@ -1,6 +1,20 @@
 //
 // Created by rgrandia on 18.02.20.
 //
+// loopshaping 增广系统的维数约定，全部写死。
+//
+// 机器人（“系统”）仍是 switched-model 的 24+24：
+//   SYSTEM_STATE_DIM = 24 = [eulerXYZ, p_world, ω_base, v_base, q_joint12]
+//   SYSTEM_INPUT_DIM = 24 = [λ_base 4×3, q̇_joint12]
+//
+// 在输入通道上串线性滤波器后，求解器看到的是增广状态：
+//   STATE_DIM  = SYSTEM_STATE_DIM + FILTER_STATE_DIM = 48
+//   INPUT_DIM  = 24   （增广输入维数与系统输入相同）
+//
+// FILTER_STATE_DIM / FILTER_INPUT_DIM 都是 24，与系统输入同维。
+// 传递函数本身由 ocs2::LoopshapingDefinition 决定（ANYmal 从
+// loopshaping.info 加载），本头文件只记录维数，方便定长 Eigen 类型。
+//
 
 #pragma once
 

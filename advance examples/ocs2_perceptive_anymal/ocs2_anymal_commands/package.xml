@@ -2,7 +2,12 @@
 <package format="2">
   <name>ocs2_anymal_commands</name>
   <version>0.0.0</version>
-  <description>The ocs2_anymal_commands package</description>
+  <description>
+    ANYmal 人机交互命令层：把键盘输入和离线动作 CSV 转成 MPC 的
+    TargetTrajectories / ModeSequenceTemplate。提供三个节点
+    gait_command_node、target_command_node、motion_command_node，
+    以及地形适配、机身参考外推等库函数。不求解 MPC。
+  </description>
 
   <maintainer email="farbod.farshidian@gmail.com">Farbod Farshidian</maintainer>
   <maintainer email="jcarius@ethz.ch">Jan Carius</maintainer>

@@ -2,7 +2,13 @@
 <package format="2">
     <name>ocs2_quadruped_loopshaping_interface</name>
     <version>0.0.0</version>
-    <description>The ocs2_quadruped_loopshaping_interface package</description>
+    <description>
+      四足 loopshaping 接口：在 ocs2_quadruped_interface 的点足 OCP 上
+      串线性滤波器，求解器状态 = 机器人 24 维 + 滤波器状态。提供增广
+      RobotInterface、SQP/DDP MPC 工厂、以及与非 loopshaping 对应的
+      MPC/dummy ROS 节点函数。没有独立可执行文件；ANYmal 由
+      ocs2_anymal_loopshaping_mpc 构造。
+    </description>
 
     <!-- One maintainer tag required, multiple allowed, one person per tag -->
     <!-- Example:  -->

@@ -1,6 +1,16 @@
 //
 // Created by rgrandia on 21.04.20.
 //
+// 局部地形平面：一个世界系原点 + 世界→地形的旋转。
+//
+// 地形系 z 轴 = 表面法向（世界系下是 orientationWorldToTerrain 的第 3 行）。
+// 注意存的是 WorldToTerrain，不是 TerrainToWorld；从 Isometry3d 构造时会对线性部分取转置。
+//
+// 两类投影不要混：
+//   projectPositionInWorldOntoPlane              沿法向正交投影
+//   projectPositionInWorldOntoPlaneAlongGravity  沿世界重力（-z）投影，xy 不变
+// 机身高度、落足启发式用后者，这样“离地 0.55 m”始终是竖直高度。
+//
 
 #pragma once
 
@@ -9,6 +19,8 @@
 namespace switched_model
 {
     /**
+     * 平面地形：原点在 positionInWorld，法向是地形系 +z。
+     *
      * Planar terrain represented by a single coordinate frame.
      * - The terrain frame is located at positionInWorld.
      * - The surface normal points in positive z direction in the terrain frame.
@@ -16,8 +28,8 @@ namespace switched_model
     struct TerrainPlane
     {
         EIGEN_MAKE_ALIGNED_OPERATOR_NEW
-        vector3_t positionInWorld;
-        matrix3_t orientationWorldToTerrain;
+        vector3_t positionInWorld;              ///< 平面原点，世界系
+        matrix3_t orientationWorldToTerrain;    ///< 世界→地形。第 3 行 = 法向ᵀ
 
         TerrainPlane() : positionInWorld(vector3_t::Zero()), orientationWorldToTerrain(matrix3_t::Identity())
         {
@@ -35,19 +47,23 @@ namespace switched_model
         }
     };
 
+    /** 法向 + 平面上一点。点云拟合的返回值。 */
     struct NormalAndPosition
     {
         vector3_t normal;
         vector3_t position;
     };
 
-    /** Returns the surface normal = z-axis of the terrain, the unit vector is represented in the world frame*/
+    /** 世界系表面法向 = 地形系 z 轴。 */
     inline vector3_t surfaceNormalInWorld(const TerrainPlane& terrainPlane)
     {
         return terrainPlane.orientationWorldToTerrain.row(2).transpose();
     }
 
     /**
+     * 由法向构造切平面 xy 基（2×3）。绕法向的绝对朝向不指定。
+     * 法向几乎平行世界 x 时换用 y 轴叉乘，避免退化。
+     *
      * Constructs the x-y unit vectors for a given z-axis. The absolute orientation of the x-y vectors is unspecified.
      * @param surfaceNormal (z-axis) of the terrain.
      * @return 2x3 matrix forming the [x-axis; y-axis] of the terrain
@@ -79,6 +95,8 @@ namespace switched_model
     }
 
     /**
+     * 由世界系法向构造 World→Terrain 旋转，z 对齐法向，绕 z 的 yaw 不指定。
+     *
      * Constructs a rotation matrix from the specified surface normal (z-axis). The rotation around the surface normal is unspecified.
      * @param surfaceNormal
      * @return Rotation matrix world to terrain, where the terrain frame has the z-axis aligned with the specified surface normal.
@@ -92,21 +110,21 @@ namespace switched_model
         return orientationWorldToTerrain;
     }
 
-    /** Converts a 3D position in world frame to a 3D position in the terrain frame. */
+    /** 世界系点 → 地形系。 */
     inline vector3_t positionInTerrainFrameFromPositionInWorld(const vector3_t& positionWorld,
                                                                const TerrainPlane& terrainPlane)
     {
         return terrainPlane.orientationWorldToTerrain * (positionWorld - terrainPlane.positionInWorld);
     }
 
-    /** Converts a 3D position in terrain frame to a 3D position in the world frame. */
+    /** 地形系点 → 世界系。 */
     inline vector3_t positionInWorldFrameFromPositionInTerrain(const vector3_t& positionInTerrain,
                                                                const TerrainPlane& terrainPlane)
     {
         return terrainPlane.orientationWorldToTerrain.transpose() * positionInTerrain + terrainPlane.positionInWorld;
     }
 
-    /** Returns the orthogonal signed distance between the terrain a 3D point represented in world frame. */
+    /** 点到平面的有符号正交距离。法向一侧为正（平面上方）。 */
     inline scalar_t terrainSignedDistanceFromPositionInWorld(const vector3_t& positionWorld,
                                                              const TerrainPlane& terrainPlane)
     {
@@ -114,7 +132,7 @@ namespace switched_model
         return surfaceNormal.dot(positionWorld - terrainPlane.positionInWorld);
     }
 
-    /** Returns the projection along gravity onto the terrain plane for a 2D position in world. The returned position is in world frame */
+    /** 2D 水平位置沿重力投到平面，返回世界系 3D 点（xy 不变）。 */
     inline vector3_t projectPositionInWorldOntoPlaneAlongGravity(const vector2_t& positionXYWorld,
                                                                  const TerrainPlane& terrainPlane)
     {
@@ -128,14 +146,14 @@ namespace switched_model
         return {positionXYWorld.x(), positionXYWorld.y(), projectedPositionZ};
     }
 
-    /** Returns the orthogonal projection onto the terrain plane for a 3D position in world. The returned position is in world frame */
+    /** 沿法向正交投影到平面。 */
     inline vector3_t projectPositionInWorldOntoPlane(const vector3_t& positionWorld, const TerrainPlane& terrainPlane)
     {
         const vector3_t surfaceNormal = surfaceNormalInWorld(terrainPlane);
         return surfaceNormal.dot(terrainPlane.positionInWorld - positionWorld) * surfaceNormal + positionWorld;
     }
 
-    /** Returns the projection along gravity onto the terrain plane for a 3D position in world. The returned position is in world frame */
+    /** 3D 点沿重力投到平面（只改 z）。 */
     inline vector3_t projectPositionInWorldOntoPlaneAlongGravity(const vector3_t& positionWorld,
                                                                  const TerrainPlane& terrainPlane)
     {
@@ -144,6 +162,9 @@ namespace switched_model
     }
 
     /**
+     * 把世界系向量沿重力投到平面取向：xy 分量不变，z 调到与法向垂直。
+     * 仍在世界系表达。用来构造 projected heading。
+     *
      *  Returns the projection along gravity onto the terrain orientation for a vector represented in world frame
      *  This projection is such that the x-y components of the vector remain unchanged.
      *  The returned vector is still represented in the world frame.
@@ -162,5 +183,6 @@ namespace switched_model
         return projectedVector;
     }
 
+    /** 从 Boost INFO 读 position xyz 和 roll/pitch/yaw（XYZ Euler）。 */
     TerrainPlane loadTerrainPlane(const std::string& filename, bool verbose);
 } // namespace switched_model

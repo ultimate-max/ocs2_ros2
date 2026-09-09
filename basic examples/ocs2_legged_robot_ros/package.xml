@@ -16,6 +16,7 @@
   <depend>robot_state_publisher</depend>
   <depend>ocs2_legged_robot</depend>
   <depend>ocs2_ros_interfaces</depend>
+  <depend>std_msgs</depend>
 
 
   <export>                               

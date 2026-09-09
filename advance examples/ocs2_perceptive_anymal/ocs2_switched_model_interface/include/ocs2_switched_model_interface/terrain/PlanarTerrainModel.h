@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 29.04.20.
 //
+// 无限平面地形。任何查询点都返回同一姿态，原点沿重力投到该平面。
+// 自带 PlanarSignedDistanceField：value = 点到平面的有符号正交距离。
+//
 
 #pragma once
 
@@ -11,6 +14,8 @@
 namespace switched_model
 {
     /**
+     * 整片地面就是一块无限平面。
+     *
      * This class models the terrain as a single infinite plane.
      */
     class PlanarTerrainModel : public TerrainModel

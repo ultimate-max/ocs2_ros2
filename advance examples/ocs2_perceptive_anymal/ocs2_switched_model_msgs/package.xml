@@ -1,7 +1,12 @@
 <package format="3">
     <name>ocs2_switched_model_msgs</name>
     <version>0.0.1</version>
-    <description>Provides ocs2_switched_model_msgs</description>
+    <description>
+        四足 switched-model 的 ROS 2 消息：Gait / GaitSequence /
+        ScheduledGaitSequence，以及把 TargetTrajectories 与步态一起交给
+        控制器的 TrajectoryRequest 服务。供 anymal_commands 发布、
+        GaitReceiver 接收。本包只定义接口，不含控制逻辑。
+    </description>
 
     <maintainer email="mbjelonic@ethz.ch">Marko Bjelonic</maintainer>
     <maintainer email="rgrandia@ethz.ch">Ruben Grandia</maintainer>

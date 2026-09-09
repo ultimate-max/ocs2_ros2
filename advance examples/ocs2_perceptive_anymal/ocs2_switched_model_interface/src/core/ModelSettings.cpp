@@ -1,6 +1,10 @@
 //
 // Created by rgrandia on 24.10.19.
 //
+// 从 Boost INFO 读 ModelSettings。字段前缀固定为 model_settings.
+// 算法名转成大写后再查表，所以 "sqp" / "SQP" 都行。
+// 关节限位用 loadEigenMatrix，必须是 12 维，顺序 LF-RF-LH-RH × [HAA, HFE, KFE]。
+//
 
 #include "ocs2_switched_model_interface/core/ModelSettings.h"
 

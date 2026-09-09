@@ -3,6 +3,10 @@
  *
  *  Created on: Apr 30, 2017
  *      Author: farbod
+ *
+ * 中点式摆动 CPG：左右两段 CubicSpline 在 midTime 拼接。
+ * 常见用法：离地 → 中间高度（速度 0）→ 着地。比五次样条更老、更简单。
+ * 当前 SwingPhase 走的是 QuinticSwing / SwingSpline3d，这个类主要给旧接口或测试留着。
  */
 
 #pragma once
@@ -11,6 +15,7 @@
 
 namespace switched_model {
 
+/** 两段三次样条组成的一维摆动（liftOff - mid - touchDown）。 */
 class SplineCpg {
  public:
   SplineCpg(CubicSpline::Node liftOff, scalar_t midHeight, CubicSpline::Node touchDown);

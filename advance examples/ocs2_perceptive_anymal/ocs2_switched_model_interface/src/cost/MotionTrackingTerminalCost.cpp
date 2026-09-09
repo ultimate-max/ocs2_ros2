@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 10.03.22.
-//
+/*
+ * 终端状态二次跟踪：½ (x - x_ref)ᵀ Q (x - x_ref)。
+ * x_ref 是 24 维 switched-model 状态，不是 CostElements。
+ */
 
 #include "ocs2_switched_model_interface/cost/MotionTrackingTerminalCost.h"
 
@@ -39,6 +40,7 @@ namespace switched_model {
     vector_t MotionTrackingTerminalCost::getStateDeviation(const vector_t &state,
                                                            const ocs2::PreComputation &preComputation) const {
         const auto &switchedModelPreComp = ocs2::cast<SwitchedModelPreComputation>(preComputation);
+        // 参考由摆动规划写进 precomputation，可能已经用 IK 改过关节。
         return state - switchedModelPreComp.getStateReference();
     }
 } // namespace switched_model

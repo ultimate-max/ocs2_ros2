@@ -1,6 +1,18 @@
 //
 // Created by rgrandia on 05.11.20.
 //
+// 把 dummy / MRT 观察写成 CSV。析构时才落盘。
+//
+// 表头风格对齐命令层 LoadMotions 的关节空间 CSV：
+//   time, contactflag_*, 机身位置/四元数/机体系速度, 关节角/速度,
+//   世界系接触力, 以及构造时声明的 extra 列
+//
+// 接触力从 input 前 12 维（机体系）左乘 R 转到世界系。
+// 同一 observation.time 的重复行会丢掉。
+//
+// 可作为 DummyObserver 挂到 dummy 循环上；dummy 节点默认写到
+// /tmp/ocs2/QuadrupedDummyNodeLog.txt。
+//
 
 #pragma once
 

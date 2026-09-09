@@ -1,10 +1,22 @@
+//
+// 自动微分友好的 3x3 / 6x6 惯量求解。
+//
+// CppAD 里对通用矩阵做 inverse() 会生成又大又容易奇异的计算图。这里利用惯量矩阵
+// 的对称结构和 Schur 补，只反 3x3。DinvMax 限制接近奇异时的 1/det，避免 Inf。
+//
+// 两种 6x6 顺序都有：
+//   inertiaTensorSolveLinearAngular  M = [m I,  *';  *, Theta]     先线后角
+//   inertiaTensorSolveAngularLinear  M = [Theta, *;  *', m I]      先角后线（OCS2 常用）
+// Pinocchio CRBA 给出的是先线后角，QuadrupedCom 先用前者再把结果换回 [角; 线]。
+//
+
 #pragma once
 
 #include <ocs2_switched_model_interface/core/SwitchedModel.h>
 
 namespace anymal {
 /*
- * Uses only upper triangular part of A
+ * 仅使用 A 上三角；DinvMax 限制接近奇异时的逆行列式，防止 AD 图出现无穷大。
  */
 template <typename SCALAR_T>
 switched_model::matrix3_s_t<SCALAR_T> inv33sym(const switched_model::matrix3_s_t<SCALAR_T>& A, SCALAR_T DinvMax = SCALAR_T(1e12)) {
@@ -39,7 +51,7 @@ switched_model::matrix3_s_t<SCALAR_T> inv33sym(const switched_model::matrix3_s_t
 }
 
 /*
- * Uses only upper triangular part of A
+ * 仅使用 A 上三角，直接返回 A^{-1}b，不显式构造完整逆。
  */
 template <typename SCALAR_T>
 switched_model::vector3_s_t<SCALAR_T> solve33sym(const switched_model::matrix3_s_t<SCALAR_T>& A,

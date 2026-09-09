@@ -1,6 +1,17 @@
 //
 // Created by rgrandia on 15.03.20.
 //
+// 在一段 Gait 序列上推进相位，以及把相位展开成 OCS2 的 ModeSchedule。
+//
+// 全部是头文件模板，没有 .cpp。
+//
+// nextGait     取下一个；已经是最后一个则原地重复（隐式循环）
+// advancePhase 把相位向前走 dt 秒，必要时跨到后续 Gait；dt 必须 ≥ 0
+// getModeSchedule 从当前相位展开 [t0, t0+horizon] 的绝对时刻切换表
+//
+// ModeSchedule 约定：eventTimes 比 modeSequence 少 1。
+// 相邻模式相同时不插入切换点（避免空开关）。
+//
 
 #pragma once
 
@@ -12,6 +23,7 @@
 namespace switched_model {
 
 /**
+ * 取序列中的下一个步态。已经是最后一个则返回自身（重复末尾）。
  * Selects the next gait from iterators. Repeating the final gait when the final gait is reached.
  * @tparam GaitIt : Gait iterator
  * @param currentGait : iterator pointing to the current gait
@@ -29,6 +41,7 @@ GaitIt nextGait(GaitIt currentGait, GaitIt pastTheEndGait) {
 }
 
 /**
+ * 把相位向前推进 dt 秒。跨过周期末尾时从下一个 Gait 的 phase=0 继续。
  * Recursively progresses to the next gait in a sequence while keeping track of the phase variable.
  * When the final gait is reached, it is repeated as long as required by the specified dt.
  *
@@ -58,6 +71,7 @@ std::pair<scalar_t, GaitIt> advancePhase(scalar_t phase, scalar_t dt, GaitIt cur
   }
 }
 
+/** 从当前相位展开 [t0, t0+timeHorizon] 的 ModeSchedule。末尾步态不够长会循环。 */
 template <typename GaitIt>
 ocs2::ModeSchedule getModeSchedule(scalar_t phase, scalar_t t0, scalar_t timeHorizon, GaitIt currentGait, GaitIt pastTheEndGait) {
   assert(isValidPhase(phase));

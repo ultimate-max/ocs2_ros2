@@ -1,8 +1,10 @@
 /*
- * RosMsgConversions.h
+ * RosMsgConversions.cpp
  *
  *  Created on: Jul 7, 2020
  *      Author: Oliver Harley, Marko Bjelonic, Ruben Grandia
+ *
+ * 字段拷贝，不做单位换算。event_phases 必须已经是 (0,1) 上的相位。
  */
 
 #include "ocs2_switched_model_interface/ros_msg_conversions/RosMsgConversions.h"

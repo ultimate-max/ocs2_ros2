@@ -1,6 +1,21 @@
 //
 // Created by rgrandia on 21.09.21.
 //
+// OCP 每一步求解前的缓存：足相位、接触标志、足端位置/速度、关节力矩、碰撞球、运动参考。
+//
+// OCS2 的代价和约束会多次读同一时刻的运动学。本类用 CppAD 把
+//   足端世界系位置（4×3）
+//   足端世界系速度（4×3）
+//   关节力矩近似（12）
+//   碰撞球心（可变）
+// 一次算完，连同一阶导数一起存下来。
+//
+// request()           中间点：有状态和输入
+// requestPreJump()    跳跃前：只有状态（模式切换瞬间）
+// requestFinal()      终端：只更新足相位和参考，不算运动学输出
+//
+// 摆动足会被临时当成碰撞球，半径取该时刻的最小离地间隙。
+//
 
 #pragma once
 
@@ -19,6 +34,7 @@
 namespace switched_model {
     class SwitchedModelPreComputationMockup;
 
+    /** 每次 request 时缓存运动学、接触、力矩，供代价和约束反复读取。 */
     class SwitchedModelPreComputation : public ocs2::PreComputation {
     public:
         EIGEN_MAKE_ALIGNED_OPERATOR_NEW
@@ -45,6 +61,7 @@ namespace switched_model {
         void requestFinal(ocs2::RequestSet request, scalar_t t, const vector_t &x) override;
 
         // Precomputation access : always available
+        // 下面这组每次 request 都会更新，不依赖 Cost/Constraint 标志
         const SignedDistanceField *getSignedDistanceField() const {
             return swingTrajectoryPlannerPtr_->getSignedDistanceField();
         }
@@ -57,6 +74,7 @@ namespace switched_model {
         }
 
         // Precomputation access : any(cost, constraint, softConstraint)
+        // 足端位置/速度在世界系；关节力矩 12 维，顺序与 q_joint 相同
         const vector3_t &footPositionInOriginFrame(size_t leg) const { return feetPositionInOriginFrame_[leg]; }
         const vector3_t &footVelocityInOriginFrame(size_t leg) const { return feetVelocitiesInOriginFrame_[leg]; }
         const joint_coordinate_t &jointTorques() const { return jointTorques_; }
@@ -70,6 +88,7 @@ namespace switched_model {
         const vector_t &getStateReference() const { return stateReference_; }
 
         // Precomputation access : any(cost, constraint, softConstraint) + (derivatives)
+        // 位置对状态的雅可比 3×24；速度对 (x,u) 的线性近似
         const matrix_t &footPositionInOriginFrameStateDerivative(size_t leg) const {
             return feetPositionInOriginFrameStateDerivative_[leg];
         }
@@ -147,6 +166,7 @@ namespace switched_model {
     };
 
     /**
+     * 单测用：直接改内部缓存，不走 request()。
      * Helper class to set the internal state of the precomputation class in unit tests.
      */
     class SwitchedModelPreComputationMockup : public SwitchedModelPreComputation {

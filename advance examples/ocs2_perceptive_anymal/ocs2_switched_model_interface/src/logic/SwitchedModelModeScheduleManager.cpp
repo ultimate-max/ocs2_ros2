@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 18.03.20.
 //
+// 求解前：把 GaitSchedule 推到 initTime，展开比地平线稍长的 ModeSchedule
+// （多出来的一段给摆动规划器做参考外推），然后更新地形和摆动轨迹。
+//
 
 #include "ocs2_switched_model_interface/logic/SwitchedModelModeScheduleManager.h"
 

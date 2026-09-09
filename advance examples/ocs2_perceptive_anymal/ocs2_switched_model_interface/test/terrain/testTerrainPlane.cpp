@@ -1,5 +1,11 @@
 //
-// Created by rgrandia on 29.04.20.
+// testTerrainPlane.cpp
+//
+// 验证 TerrainPlane 几何不变量：
+//   - 法向是地形系 z，纯 yaw 不改法向
+//   - 切向基单位正交、与法向垂直；法向=世界 x 时的退化分支
+//   - WorldToTerrain 是右手系，det=1，z 对齐给定法向
+//   - 正交投影落在平面上；沿重力投影保持 xy
 //
 
 #include <gtest/gtest.h>

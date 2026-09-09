@@ -1,6 +1,10 @@
-//
-// Created by rgrandia on 17.02.20.
-//
+/*
+ * 把已装配的 QuadrupedInterface 包成 loopshaping 增广系统。
+ *
+ * 初始滤波器状态取「重力补偿输入」下的平衡点，避免起步时滤波器瞬态。
+ * 增广状态 = concatenate(系统 24 维, 滤波器 24 维)。
+ * rollout 和同步模块都作用在增广 OCP 上。
+ */
 
 #include "ocs2_quadruped_loopshaping_interface/QuadrupedLoopshapingInterface.h"
 #include "ocs2_quadruped_loopshaping_interface/LoopshapingDimensions.h"

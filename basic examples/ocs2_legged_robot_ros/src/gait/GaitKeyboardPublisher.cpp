@@ -33,7 +33,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <ocs2_core/misc/LoadData.h>
 
 #include <algorithm>
+#include <cctype>
 #include <ocs2_msgs/msg/mode_schedule.hpp>
+#include <std_msgs/msg/string.hpp>
 
 #include <ocs2_legged_robot_ros/gait/ModeSequenceTemplateRos.h>
 
@@ -46,9 +48,16 @@ namespace ocs2::legged_robot {
                            robotName + "_mpc_mode_schedule node is setting up ...");
         loadData::loadStdVector(gaitFile, "list", gaitList_, verbose);
 
+        logger_ = node->get_logger();
         modeSequenceTemplatePublisher_ =
                 node->create_publisher<ocs2_msgs::msg::ModeSchedule>(
                     robotName + "_mpc_mode_schedule", 1);
+
+        // Joystick / AMP publish the gait name as a string. Convert it here so
+        // GaitReceiver (centroidal or ComKino) still only sees ModeSchedule.
+        gaitCommandSubscriber_ = node->create_subscription<std_msgs::msg::String>(
+            "/" + robotName + "/gait_command", 1,
+            std::bind(&GaitKeyboardPublisher::gaitCommandCallback, this, std::placeholders::_1));
 
         gaitMap_.clear();
         for (const auto &gaitName: gaitList_) {
@@ -56,7 +65,8 @@ namespace ocs2::legged_robot {
                 {gaitName, loadModeSequenceTemplate(gaitFile, gaitName, verbose)});
         }
         RCLCPP_INFO_STREAM(node->get_logger(),
-                           robotName + "_mpc_mode_schedule command node is ready.");
+                           robotName + "_mpc_mode_schedule command node is ready. "
+                           "Also listening on /" + robotName + "/gait_command");
     }
 
 
@@ -87,12 +97,30 @@ namespace ocs2::legged_robot {
             return;
         }
 
+        publishGaitCommand(gaitCommand);
+    }
+
+    void GaitKeyboardPublisher::gaitCommandCallback(
+        const std_msgs::msg::String::ConstSharedPtr &msg) {
+        publishGaitCommand(msg->data);
+    }
+
+    void GaitKeyboardPublisher::publishGaitCommand(std::string gaitCommand) {
+        std::transform(gaitCommand.begin(), gaitCommand.end(), gaitCommand.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (gaitCommand.empty() || gaitCommand == "list") {
+            if (gaitCommand == "list") {
+                printGaitList(gaitList_);
+            }
+            return;
+        }
         try {
-            const ModeSequenceTemplate ModeSequenceTemplate = gaitMap_.at(gaitCommand);
+            const ModeSequenceTemplate modeSequenceTemplate = gaitMap_.at(gaitCommand);
             modeSequenceTemplatePublisher_->publish(
-                createModeSequenceTemplateMsg(ModeSequenceTemplate));
+                createModeSequenceTemplateMsg(modeSequenceTemplate));
+            RCLCPP_INFO(logger_, "Published gait '%s' on mpc_mode_schedule", gaitCommand.c_str());
         } catch (const std::out_of_range &e) {
-            std::cout << "Gait \"" << gaitCommand << "\" not found.\n";
+            RCLCPP_WARN(logger_, "Gait \"%s\" not found.", gaitCommand.c_str());
             printGaitList(gaitList_);
         }
     }

@@ -1,6 +1,10 @@
-//
-// Created by rgrandia on 17.02.20.
-//
+/*
+ * loopshaping 版 ROS MPC 节点。
+ *
+ * 步态、地形、摆动可视化与 QuadrupedMpcNode 相同，但 add 到
+ * LoopshapingSynchronizedModule，保证回调拿到的是系统状态而不是 48 维增广状态。
+ * 最后仍用 MPC_ROS_Interface(anymal) 订 observation、发策略。
+ */
 
 #include "ocs2_quadruped_loopshaping_interface/QuadrupedLoopshapingMpcNode.h"
 
@@ -21,6 +25,7 @@ void quadrupedLoopshapingMpcNode(const rclcpp::Node::SharedPtr &node, const Quad
 
   auto loopshapingSolverModule = quadrupedInterface.getLoopshapingSynchronizedModule();
 
+  // 与非 loopshaping 节点同一套接收器，只是挂到滤波器包装模块上。
   // Gait
   auto gaitReceiver = std::make_shared<switched_model::GaitReceiver>(
       node, quadrupedInterface.getQuadrupedInterface().getSwitchedModelModeScheduleManagerPtr()->getGaitSchedule(), robotName);

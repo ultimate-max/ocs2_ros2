@@ -3,6 +3,9 @@
  *
  *  Created on: Apr 30, 2017
  *      Author: farbod
+ *
+ * 一维 Hermite 三次样条：给定两端 (t, p, v)，中间 C1。
+ * 时间归一化到 τ=(t-t0)/dt。也提供对起点/终点时刻的导数（给 CPG 用）。
  */
 
 #pragma once
@@ -10,6 +13,7 @@
 #include "ocs2_switched_model_interface/core/SwitchedModel.h"
 
 namespace switched_model {
+    /** 两端位置+速度已知的三次多项式。 */
     class CubicSpline {
     public:
         struct Node {
@@ -26,6 +30,7 @@ namespace switched_model {
 
         scalar_t acceleration(scalar_t time) const;
 
+        /** 把起点时刻当自变量时，当前位置对 t0 的导数。 */
         scalar_t startTimeDerivative(scalar_t t) const;
 
         scalar_t finalTimeDerivative(scalar_t t) const;

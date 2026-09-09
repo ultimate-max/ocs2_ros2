@@ -27,6 +27,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 
+// CppADCodeGen 末端运动学：录制 Pinocchio 计算图，并由生成模型提供函数值/Jacobian。
 #include <memory>
 #include <pinocchio/fwd.hpp>  // forward declarations must be included first.
 
@@ -40,6 +41,7 @@ namespace
 {
     void defaultUpdatePinocchioInterface(const ocs2::ad_vector_t&, ocs2::PinocchioInterfaceTpl<ocs2::ad_scalar_t>&)
     {
+        // 默认模型不含随状态变化的额外参数；复杂系统可注入回调更新模型数据。
     }
 } // unnamed namespace
 
@@ -58,6 +60,11 @@ namespace ocs2
                                               &defaultUpdatePinocchioInterface, modelName, modelFolder,
                                               recompileLibraries, verbose)
     {
+        /*
+         * 这是构造/录制阶段，不是每个控制周期执行的求解。CppAdInterface 会记录下面
+         * lambda 的算术运算，再生成可快速求值和求 Jacobian 的动态库。
+         * stateDim/inputDim 必须与调用端的 OCS2 state/input 维度完全一致。
+         */
     }
 
     PinocchioEndEffectorKinematicsCppAd::PinocchioEndEffectorKinematicsCppAd(
@@ -72,14 +79,15 @@ namespace ocs2
             endEffectorFrameIds_.push_back(pinocchioInterface.getModel().getBodyId(bodyName));
         }
 
-        // initialize CppAD interface
+        // double 模型转为 ad_scalar，并让 mapping 使用同一份 AD PinocchioInterface。
         auto pinocchioInterfaceCppAd = pinocchioInterface.toCppAd();
 
         // set pinocchioInterface to mapping
         std::unique_ptr<PinocchioStateInputMapping<ad_scalar_t>> mappingPtr(mapping.clone());
         mappingPtr->setPinocchioInterface(pinocchioInterfaceCppAd);
 
-        // position function
+        // 录制 position(x)、velocity([x;u])、orientationError(x, reference quaternion)。
+        // x 仅为 state，输出 y 按 [p_ee0(3); p_ee1(3); ...] 连续拼接。
         auto positionFunc = [&, this](const ad_vector_t& x, ad_vector_t& y)
         {
             updateCallback(x, pinocchioInterfaceCppAd);
@@ -89,6 +97,7 @@ namespace ocs2
             positionFunc, stateDim, modelName + "_position", modelFolder);
 
         // velocity function
+        // x 为 [state; input]；head/tail 的切分必须与 stateDim/inputDim 一致。
         auto velocityFunc = [&, this](const ad_vector_t& x, ad_vector_t& y)
         {
             const ad_vector_t state = x.head(stateDim);
@@ -100,6 +109,7 @@ namespace ocs2
             velocityFunc, stateDim + inputDim, modelName + "_velocity", modelFolder);
 
         // orientation function
+        // reference quaternion 放在 params 中，可每次调用变化，但不参与对 state 的求导。
         auto orientationFunc = [&, this](const ad_vector_t& x, const ad_vector_t& params, ad_vector_t& y)
         {
             updateCallback(x, pinocchioInterfaceCppAd);
@@ -109,6 +119,7 @@ namespace ocs2
             new CppAdInterface(orientationFunc, stateDim, 4 * endEffectorFrameIds_.size(), modelName + "_orientation",
                                modelFolder));
 
+        // 模型变化时生成共享库；否则优先从 modelFolder 复用代码生成结果。
         if (recompileLibraries)
         {
             positionCppAdInterfacePtr_->createModels(CppAdInterface::ApproximationOrder::First, verbose);
@@ -150,10 +161,13 @@ namespace ocs2
                                                                       mapping,
                                                                       const ad_vector_t& state)
     {
+        // 此函数在“录制 lambda”中执行，因此所有计算必须使用 ad_scalar，不能转回 double。
         const auto& model = pinocchioInterfaceCppAd.getModel();
         auto& data = pinocchioInterfaceCppAd.getData();
+        // mapping 把 OCS2 state 展开成 Pinocchio q，随后写入 AD 运算图。
         const ad_vector_t q = mapping.getPinocchioJointPosition(state);
 
+        // forwardKinematics 更新关节树；updateFramePlacements 才将结果写入每个 frame 的 oMf。
         forwardKinematics(model, data, q);
         updateFramePlacements(model, data);
 
@@ -181,6 +195,7 @@ namespace ocs2
     std::vector<VectorFunctionLinearApproximation> PinocchioEndEffectorKinematicsCppAd::getPositionLinearApproximation(
         const vector_t& state) const
     {
+        // 运行阶段：直接查询生成函数的值和 Jacobian，不再逐帧调用 Pinocchio。
         const vector_t positionValues = positionCppAdInterfacePtr_->getFunctionValue(state);
         const matrix_t positionJacobian = positionCppAdInterfacePtr_->getJacobian(state);
 
@@ -201,6 +216,7 @@ namespace ocs2
                                                                       const ad_vector_t& state,
                                                                       const ad_vector_t& input)
     {
+        // 速度需要 q 和 v；v 的来源可能同时依赖 OCS2 state 与 input，具体由 mapping 决定。
         const pinocchio::ReferenceFrame rf = pinocchio::ReferenceFrame::LOCAL_WORLD_ALIGNED;
         const auto& model = pinocchioInterfaceCppAd.getModel();
         auto& data = pinocchioInterfaceCppAd.getData();
@@ -221,6 +237,7 @@ namespace ocs2
     auto PinocchioEndEffectorKinematicsCppAd::getVelocity(const vector_t& state,
                                                           const vector_t& input) const -> std::vector<vector3_t>
     {
+        // 速度函数的独立变量为拼接向量 [state; input]。
         vector_t stateInput(state.rows() + input.rows());
         stateInput << state, input;
         const vector_t velocityValues = velocityCppAdInterfacePtr_->getFunctionValue(stateInput);
@@ -236,6 +253,7 @@ namespace ocs2
     std::vector<VectorFunctionLinearApproximation> PinocchioEndEffectorKinematicsCppAd::getVelocityLinearApproximation(
         const vector_t& state, const vector_t& input) const
     {
+        // 总 Jacobian 列按 [state columns | input columns] 排列，下面拆回 dfdx 和 dfdu。
         vector_t stateInput(state.rows() + input.rows());
         stateInput << state, input;
         const vector_t velocityValues = velocityCppAdInterfacePtr_->getFunctionValue(stateInput);
@@ -258,6 +276,7 @@ namespace ocs2
                                                                   referenceOrientations) const
         -> std::vector<vector3_t>
     {
+        // 参考姿态是函数参数而非自变量，对 state 求导时视其为常量。
         vector_t params(4 * endEffectorIds_.size());
         for (int i = 0; i < endEffectorIds_.size(); i++)
         {
@@ -319,6 +338,7 @@ namespace ocs2
             const ad_quaternion_t eeOrientation = matrixToQuaternion(data.oMf[frameId].rotation());
             ad_quaternion_t eeReferenceOrientation;
             eeReferenceOrientation.coeffs() = params.segment<4>(4 * i);
+            // 每个末端输出三维最小旋转误差，按 [ee0; ee1; ...] 拼接。
             errors.segment<3>(3 * i) = quaternionDistance(eeOrientation, eeReferenceOrientation);
         }
         return errors;

@@ -1,3 +1,12 @@
+//
+// TestEvaluateConstraints.h
+//
+// 约束调试帮手：用随机 (x,u) 打印线性/二次近似。
+// 不检查数值对错，只把 h、dhdx、dhdu（二次时还有 Hessian）打到 stderr。
+// 模板参数 Constraint 需要 settings_t，并用 (leg=0, settings, com, kin, true) 构造。
+// 当前 constraint/ 测试并没有都走这条路径，保留给旧的 CppAD 约束实验。
+//
+
 #pragma once
 
 #include <ocs2_switched_model_interface/core/ComModelBase.h>
@@ -5,6 +14,10 @@
 
 namespace switched_model {
 
+/**
+ * 实例化约束并打印近似。Quadratic 会 fallthrough 到 Linear，两种都打。
+ * 返回 true 只表示跑完，不表示通过。
+ */
 template <typename Constraint>
 int evaluateConstraint(ComModelBase<ocs2::CppAdInterface::ad_scalar_t>& comModel,
                        KinematicsModelBase<ocs2::CppAdInterface::ad_scalar_t>& kinModel, const typename Constraint::settings_t& settings) {

@@ -3,6 +3,9 @@
  *
  *  Created on: Jun 4, 2020
  *      Author: Marko Bjelonic
+ *
+ * 提前触地：改 modeSequence 里该腿的 bit，不改 eventPhases / duration。
+ * 时间窗口和“是否已经离地过”同时满足才生效。
  */
 
 // anymal ctrl ocs2

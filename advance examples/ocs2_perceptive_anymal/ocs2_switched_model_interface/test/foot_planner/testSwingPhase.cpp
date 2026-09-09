@@ -1,5 +1,11 @@
 //
-// Created by rgrandia on 06.05.20.
+// testSwingPhase.cpp
+//
+// 验证 QuinticSwing / SwingSpline3d 的插值不变量：
+//   - 节点上位置、速度匹配
+//   - 起点和终点加速度为 0
+//   - 中间节点加速度、jerk 左右连续
+// 三维版本对 x/y/z 分别满足同一组条件。不测 FootPhase 地形适配。
 //
 
 #include <gtest/gtest.h>

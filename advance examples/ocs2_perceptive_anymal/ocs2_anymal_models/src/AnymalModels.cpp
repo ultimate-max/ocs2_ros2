@@ -1,6 +1,11 @@
-//
-// Created by rgrandia on 22.09.20.
-//
+/*
+ * ANYmal 模型工厂实现。
+ *
+ * 每条工厂路径都从 URDF 字符串现场建 PinocchioInterface：
+ *   运动学 / IK  → getPinocchioInterfaceFromUrdfString（固定基）
+ *   COM          → createQuadrupedPinocchioInterfaceFromUrdfString（free-flyer）
+ * 不要混用：固定基模型没有机身 7 维 q，COM 公式会对不上。
+ */
 
 #include <ocs2_anymal_models/AnymalModels.h>
 #include <ocs2_anymal_models/QuadrupedCom.h>
@@ -35,6 +40,7 @@ std::string getUrdfPath(AnymalModel model) {
 }
 
 std::string getUrdfString(const std::string& urdfPath) {
+  // 及早检查路径，避免 URDF 问题被误报为后续 Pinocchio 名称错误。
   std::ifstream stream(urdfPath.c_str());
   if (!stream) {
     throw std::runtime_error("File " + urdfPath + " does not exist");

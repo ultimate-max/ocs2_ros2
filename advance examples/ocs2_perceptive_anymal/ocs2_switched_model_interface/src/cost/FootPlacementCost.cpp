@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 26.06.20.
-//
+/*
+ * 落足凸多边形软约束。A、b 在世界系，足端位置在 origin 系（同一世界）。
+ * 某腿没有切向约束矩阵（摆动，或凸包为空）则跳过。
+ */
 
 #include "ocs2_switched_model_interface/cost/FootPlacementCost.h"
 
@@ -31,6 +32,7 @@ namespace switched_model {
             if (constraintMatrixPtr != nullptr) {
                 const auto &footPosition = switchedModelPreComp.footPositionInOriginFrame(leg);
 
+                // h = A p + b（世界系半空间）。摆动腿 constraintMatrixPtr 为 nullptr。
                 LinearStateInequalitySoftConstraint linearStateInequalitySoftConstraint;
                 linearStateInequalitySoftConstraint.penalty = polygonPenalty_.get();
                 linearStateInequalitySoftConstraint.A = constraintMatrixPtr->A;

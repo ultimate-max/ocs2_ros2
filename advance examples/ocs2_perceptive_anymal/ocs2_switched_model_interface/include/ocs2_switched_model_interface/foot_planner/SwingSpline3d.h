@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 03.08.21.
 //
+// 三维摆动曲线：x/y/z 各一条独立的 QuinticSwing。
+// 节点给世界系位置和速度。SwingPhase 用它生成完整足端轨迹。
+//
 
 #pragma once
 
@@ -9,6 +12,7 @@
 #include "ocs2_switched_model_interface/foot_planner/QuinticSplineSwing.h"
 
 namespace switched_model {
+    /** 三维摆动节点，坐标在世界/origin 系。 */
     struct SwingNode3d {
         EIGEN_MAKE_ALIGNED_OPERATOR_NEW
         scalar_t time;
@@ -16,6 +20,9 @@ namespace switched_model {
         vector3_t velocity;
     };
 
+    /**
+     * 三维五次摆动：xyz 分量独立插值，因此端点加速度各轴都为 0。
+     */
     class SwingSpline3d {
     public:
         EIGEN_MAKE_ALIGNED_OPERATOR_NEW

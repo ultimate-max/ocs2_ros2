@@ -1,3 +1,26 @@
+; =============================================================================
+; gait.info —— 键盘步态模板库（Boost INFO 格式，分号后是注释）
+;
+; gait_command_node 启动时读取本文件。终端输入的名字必须出现在 list 里。
+;
+; 每个步态是一个 ModeSequenceTemplate：
+;   modeSequence    一个周期内依次激活的接触模式，长度 N
+;   switchingTimes  切换时刻，长度 N+1
+;                   [0] 必须是 0.0
+;                   最后一个是周期时长（秒）
+;                   第 i 个模式在 [t_i, t_{i+1}) 内有效
+;
+; 接触模式名字来自 MotionPhaseDefinition.h，四条腿各占 1 bit：
+;   LF=8  RF=4  LH=2  RH=1
+;   FLY=0        四脚腾空
+;   LF_RH=9      左前+右后（trot 的一组对角）
+;   RF_LH=6      右前+左后（trot 的另一组对角）
+;   STANCE=15    四足全着地
+;
+; 改周期：只动 switchingTimes 的数值，不要丢掉首尾。
+; 改接触顺序：modeSequence 与 switchingTimes 必须一起改，后者永远多一个数。
+; =============================================================================
+
 list
 {
   [0] stance
@@ -14,6 +37,7 @@ list
   [11] pawup
 }
 
+; 原地站立：整周期四足支撑，0.5 s。切换步态前的安全默认值。
 stance
  {
    modeSequence
@@ -27,6 +51,7 @@ stance
    }
 }
 
+; 对角小跑：LF+RH 与 RF+LH 交替，周期 0.70 s，没有腾空相。
 trot
  {
    modeSequence
@@ -42,6 +67,7 @@ trot
    }
 }
 
+; 带短支撑的 trot：每步对角之后插入 50 ms 四足支撑，更稳、更慢。
 standing_trot
 {
   modeSequence
@@ -61,6 +87,7 @@ standing_trot
   }
 }
 
+; 飞奔 trot：对角切换之间有 30 ms 腾空，周期 0.60 s。
 flying_trot
 {
   modeSequence
@@ -80,6 +107,7 @@ flying_trot
   }
 }
 
+; 侧对步：同侧两腿一起支撑（左：LF+LH，右：RF+RH），中间短暂腾空。
 pace
 {
   modeSequence
@@ -99,6 +127,7 @@ pace
   }
 }
 
+; 带短支撑的 pace，同 standing_trot 的思路。
 standing_pace
 {
   modeSequence
@@ -118,6 +147,8 @@ standing_pace
   }
 }
 
+; 动态行走：始终至少两足着地，周期 1.0 s。
+; 抬腿顺序大致是 LF → RH → RF → LH，中间穿插三足支撑。
 dynamic_walk
 {
   modeSequence
@@ -141,6 +172,7 @@ dynamic_walk
   }
 }
 
+; 静步态：任意时刻至少三足着地（静稳定），周期 1.2 s，最慢也最稳。
 static_walk
 {
   modeSequence
@@ -160,6 +192,7 @@ static_walk
   }
 }
 
+; 缓行：对角与同侧支撑交替，没有腾空，周期 0.80 s。
 amble
 {
   modeSequence
@@ -179,6 +212,7 @@ amble
   }
 }
 
+; 演示用花步：trot 片段 + 同侧三连步，穿插四足支撑。周期 2.70 s。
 lindyhop
 {
   modeSequence
@@ -214,6 +248,7 @@ lindyhop
   }
 }
 
+; 跳绳式：同一对角连续踏两次再换边，每次踏地后短腾空。周期 1.20 s。
 skipping
 {
   modeSequence
@@ -241,6 +276,7 @@ skipping
   }
 }
 
+; 抬右前腿：其余三足支撑，持续 2 s。用来检查单腿离地约束。
 pawup
 {
    modeSequence

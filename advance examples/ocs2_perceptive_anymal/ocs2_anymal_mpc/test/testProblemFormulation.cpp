@@ -1,5 +1,9 @@
 //
-// Created by rgrandia on 15.03.21.
+// testProblemFormulation.cpp
+//
+// 组装 c_series 接口后，对动力学线性化、等式约束、代价、终端代价做耗时基准。
+// 用 Camel URDF 字符串 + 本包 config/c_series。不跑完整 MPC。
+// 输入取 24 维零向量（switched-model 输入维数）。
 //
 
 #include <gtest/gtest.h>

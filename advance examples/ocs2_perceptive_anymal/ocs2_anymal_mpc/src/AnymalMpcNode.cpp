@@ -1,8 +1,21 @@
 /*
- * AnymalMPC.cpp
+ * AnymalMpcNode.cpp
  *
  *  Created on: Apr 15, 2018
  *      Author: farbod
+ *
+ * mpc_node —— 普通（无 loopshaping）MPC 求解进程。
+ *
+ * argv（去掉 ROS 参数后）：
+ *   [1] URDF 文件路径    launch 里叫 description_name
+ *   [2] 配置名           例如 c_series，对应 config/<name>/
+ *
+ * 按 task.info 的 model_settings.algorithm 选求解器：
+ *   DDP → getDdpMpc，设置在同一份 task.info 的 ddp{} 段
+ *   SQP → getSqpMpc，设置在 multiple_shooting.info
+ *
+ * 真正进 ROS 循环的是 quadrupedMpcNode：订阅观测，发布策略。
+ * 本进程不仿真机器人；可视化 / 前向积分在 dummy_mrt。
  */
 
 #include <ocs2_ddp/DDP_Settings.h>

@@ -3,6 +3,11 @@
  *
  *  Created on: Aug 11, 2018
  *      Author: farbod
+ *
+ * RobCoGen 生成的 Camel 质心 / 浮基动力学，只给测试当对照。
+ * 质量来自 generated/inertia_properties；机身加速度走 RobcogenHelpers
+ * （JSIM + 逆动力学，再用 DynamicsHelpers 的 Schur 补）。
+ * 不要改 test/camel/generated/。
  */
 
 #pragma once

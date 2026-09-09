@@ -1,8 +1,19 @@
-targetDisplacementVelocity    0.5;
-targetRotationVelocity        0.3;
+; =============================================================================
+; targetCommand.info —— 给 target_command_node（PoseCommandToCostDesiredRos）
+;
+; 键盘输入 6 个数 dx dy dz roll_deg pitch_deg dyaw_deg 之后：
+;   到达时间 = max(水平位移 / targetDisplacementVelocity,
+;                 |dyaw| / targetRotationVelocity)
+;   目标高度 = 地形投影 + comHeight
+;   目标关节 = defaultJointState（站立角，不是当前角）
+; =============================================================================
 
-comHeight                     0.57;
+targetDisplacementVelocity    0.5;   ; 水平平移速度上限 [m/s]，用来估到达时间
+targetRotationVelocity        0.3;   ; yaw 速度上限 [rad/s]
 
+comHeight                     0.57;  ; 名义质心离地高度 [m]，与 initialRobotState.z 一致
+
+; 12 维默认站立角，写入 TargetTrajectories 的关节段。
 defaultJointState
 {
    (0,0)  -0.25;    LF_HAA

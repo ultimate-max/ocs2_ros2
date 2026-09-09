@@ -1,6 +1,11 @@
 //
 // Created by rgrandia on 15.03.20.
 //
+// GaitSwitching：相位推进和 ModeSchedule 展开。
+//
+// advancePhase：周期内前进、刚好走完一整圈回到 0、跨到下一个 Gait、末尾循环。
+// getModeSchedule：单模式无切换点、步态交接、相邻相同模式合并、地平线截断最后一相。
+//
 
 #include <gtest/gtest.h>
 

@@ -1,6 +1,14 @@
-//
-// Created by rgrandia on 05.10.21.
-//
+/*
+ * 离线动作 CSV 解码器，头文件 LoadMotions.h 有完整表头说明。
+ *
+ * 读文件时只做三件事：
+ *   1. 按逗号拆表头和数值
+ *   2. 接触标志 → 0..15 的模式号，模式变化时往 Gait 里记一个 eventPhase
+ *   3. 按列切片填进 TargetTrajectories 的 state / input
+ *
+ * 关节空间状态 24 维、输入 24 维；笛卡尔格式状态 36 维、输入 12 维。
+ * 世界系接触力一律左乘 R^T 变到机体系，因为 MPC 的 input 约定在机体系。
+ */
 
 #include "ocs2_anymal_commands/LoadMotions.h"
 
@@ -12,6 +20,7 @@
 namespace switched_model {
 
 CsvData readCsv(const std::string& fileName) {
+  // 第一行是严格校验的字段名，后续每行仅包含数值数据。
   CsvData result;
 
   // Create an input filestream
@@ -67,6 +76,7 @@ CsvData readCsv(const std::string& fileName) {
 
 std::pair<ocs2::TargetTrajectories, Gait> readMotion(const CsvData& csvData,
                                                      scalar_t dt) {
+  // 关节空间动作：state=[EulerXYZ,p_WB,w_B,v_B,q]，input=[f_B,dq]。
   verifyHeader(csvData.header);
 
   const auto numDataPoints = csvData.data.size();
@@ -74,6 +84,7 @@ std::pair<ocs2::TargetTrajectories, Gait> readMotion(const CsvData& csvData,
   const scalar_t duration = csvData.data.back()[0] - t0;
 
   const auto getMode = [](const vector_t dataLine) -> size_t {
+    // CSV 按 LF/RF/LH/RH 给接触标志；转换为 OCS2 离散接触模式编号。
     const contact_flag_t contactFlags{dataLine[1] > 0.5, dataLine[2] > 0.5,
                                       dataLine[3] > 0.5, dataLine[4] > 0.5};
     return stanceLeg2ModeNumber(contactFlags);
@@ -90,23 +101,24 @@ std::pair<ocs2::TargetTrajectories, Gait> readMotion(const CsvData& csvData,
   for (const auto& dataLine : csvData.data) {
     const scalar_t t = dataLine[0];
 
-    // Extend gait if the mode changes
+    // 接触模式变了：必须保留这一帧，并把归一化相位写入 eventPhases。
+    // 相位落在 (0, 1) 内；0 和 1 约定为周期边界，不算事件。
     const size_t mode = getMode(dataLine);
     if (mode != gait.modeSequence.back()) {
       gait.eventPhases.push_back((t - t0) / duration);
       gait.modeSequence.push_back(mode);
     } else {
-      // Drop a point if dt is smaller than desired
+      // 模式没变才允许按 dt 抽稀，避免把抬腿瞬间丢掉。
       if (!targetTrajectories.empty() &&
           t < targetTrajectories.timeTrajectory.back() + dt) {
         continue;
       }
     }
 
-    // Time trajectory
+    // 写入时间轴。state/input 在后面按列解码。
     targetTrajectories.timeTrajectory.push_back(t);
 
-    // Read the test of the line
+    // 按已验证的列顺序解码；线速度、角速度都在 base 系表达。
     size_t colId = 5;  // after time and 4 contact flags
     const vector3_t basePositionInWorld = dataLine.segment(colId, 3);
     colId += 3;
@@ -128,7 +140,7 @@ std::pair<ocs2::TargetTrajectories, Gait> readMotion(const CsvData& csvData,
     const vector_t contactForces =
         dataLine.segment(colId, 3 * NUM_CONTACT_POINTS);
 
-    // Convert orientation to ocs2 convention
+    // 四元数转 OCS2 的 XYZ Euler，并相对前一采样保持 yaw 连续。
     auto newOrientation = eulerAnglesFromQuaternionBaseToOrigin(quaternion);
     ocs2::makeEulerAnglesUnique(newOrientation);
     const auto prevYaw = targetTrajectories.stateTrajectory.empty()
@@ -141,18 +153,19 @@ std::pair<ocs2::TargetTrajectories, Gait> readMotion(const CsvData& csvData,
 
     assert(o_R_b.isApprox(quaternion.toRotationMatrix()));
 
+    // 原始接触力在世界系；MPC 输入要求各足接触力在 base 系表达。
     vector_t contactForcesInBase(3 * NUM_CONTACT_POINTS);
     for (size_t i = 0; i < NUM_CONTACT_POINTS; i++) {
       contactForcesInBase.segment<3>(3 * i) =
           o_R_b.transpose() * contactForces.segment<3>(3 * i);
     }
 
-    // State trajectory
+    // state: [eul(3), p(3), ω_B(3), v_B(3), q(12)]   注意 ω、v 在机体系
     targetTrajectories.stateTrajectory.push_back(vector_t(STATE_DIM));
     targetTrajectories.stateTrajectory.back() << eulerXYZ, basePositionInWorld,
         baseAngularvelocityInBase, baseLinearvelocityInBase, jointPositions;
 
-    // Input trajectory
+    // input: [λ_B (4×3), q̇(12)]
     targetTrajectories.inputTrajectory.push_back(vector_t(INPUT_DIM));
     targetTrajectories.inputTrajectory.back() << contactForcesInBase,
         jointVelocities;
@@ -161,6 +174,7 @@ std::pair<ocs2::TargetTrajectories, Gait> readMotion(const CsvData& csvData,
 }
 
 void verifyHeader(const std::vector<std::string>& provided) {
+  // 防止“列数一致但顺序不同”时发生静默的状态/输入错位。
   const std::vector<std::string> expectedHeader = {
       "time",
       "contactflag_LF",
@@ -221,6 +235,7 @@ void verifyHeader(const std::vector<std::string>& provided) {
 
 std::pair<ocs2::TargetTrajectories, Gait> readCartesianMotion(
     const CsvData& csvData, scalar_t dt) {
+  // 笛卡尔动作：state 的 q/dq 段替换为四足世界系位置/速度，input 仍为 base 系接触力。
   verifyCartesianHeader(csvData.header);
 
   const auto numDataPoints = csvData.data.size();
@@ -244,23 +259,24 @@ std::pair<ocs2::TargetTrajectories, Gait> readCartesianMotion(
   for (const auto& dataLine : csvData.data) {
     const scalar_t t = dataLine[0];
 
-    // Extend gait if the mode changes
+    // 接触模式变了：必须保留这一帧，并把归一化相位写入 eventPhases。
+    // 相位落在 (0, 1) 内；0 和 1 约定为周期边界，不算事件。
     const size_t mode = getMode(dataLine);
     if (mode != gait.modeSequence.back()) {
       gait.eventPhases.push_back((t - t0) / duration);
       gait.modeSequence.push_back(mode);
     } else {
-      // Drop a point if dt is smaller than desired
+      // 模式没变才允许按 dt 抽稀，避免把抬腿瞬间丢掉。
       if (!targetTrajectories.empty() &&
           t < targetTrajectories.timeTrajectory.back() + dt) {
         continue;
       }
     }
 
-    // Time trajectory
+    // 写入时间轴。state/input 在后面按列解码。
     targetTrajectories.timeTrajectory.push_back(t);
 
-    // Read the test of the line
+    // 解码基座状态及四足世界系笛卡尔位置、速度。
     size_t colId = 5;  // after time and 4 contact flags
     const vector3_t basePositionInWorld = dataLine.segment(colId, 3);
     colId += 3;
@@ -280,7 +296,7 @@ std::pair<ocs2::TargetTrajectories, Gait> readCartesianMotion(
     const vector_t contactForces =
         dataLine.segment(colId, 3 * NUM_CONTACT_POINTS);
 
-    // Convert orientation to ocs2 convention
+    // 与 readMotion() 使用相同旋转约定和 yaw 连续性处理。
     auto newOrientation = eulerAnglesFromQuaternionBaseToOrigin(quaternion);
     ocs2::makeEulerAnglesUnique(newOrientation);
     const auto prevYaw = targetTrajectories.stateTrajectory.empty()
@@ -299,14 +315,14 @@ std::pair<ocs2::TargetTrajectories, Gait> readCartesianMotion(
           o_R_b.transpose() * contactForces.segment<3>(3 * i);
     }
 
-    // State trajectory
+    // 笛卡尔状态：机身 12 维 + 四足世界系位置 12 + 四足世界系速度 12 = 36
     targetTrajectories.stateTrajectory.push_back(
         vector_t(2 * BASE_COORDINATE_SIZE + 6 * NUM_CONTACT_POINTS));
     targetTrajectories.stateTrajectory.back() << eulerXYZ, basePositionInWorld,
         baseAngularvelocityInBase, baseLinearvelocityInBase, feetPositions,
         feetVelocities;
 
-    // Input trajectory
+    // 笛卡尔输入只有机体系接触力，没有关节速度
     targetTrajectories.inputTrajectory.push_back(
         vector_t(3 * NUM_CONTACT_POINTS));
     targetTrajectories.inputTrajectory.back() << contactForcesInBase;
@@ -315,6 +331,7 @@ std::pair<ocs2::TargetTrajectories, Gait> readCartesianMotion(
 }
 
 void verifyCartesianHeader(const std::vector<std::string>& provided) {
+  // 笛卡尔 CSV 的列名显式编码 LF/RF/LH/RH 的足端世界系量。
   const std::vector<std::string> expectedHeader = {
       "time",
       "contactflag_LF",
@@ -375,7 +392,7 @@ void verifyCartesianHeader(const std::vector<std::string>& provided) {
 
 void verifyHeaderImpl(const std::vector<std::string>& expected,
                       const std::vector<std::string>& provided) {
-  // Check header
+  // 精确比较每一列，拒绝遗漏、重排或字段命名不一致的离线数据。
   if (provided.size() != expected.size()) {
     throw std::runtime_error("Incorrect amount of columns. Expected: " +
                              std::to_string(expected.size()) + ", but got " +

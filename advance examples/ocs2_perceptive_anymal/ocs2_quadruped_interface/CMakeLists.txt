@@ -1,6 +1,17 @@
 cmake_minimum_required(VERSION 3.14)
 project(ocs2_quadruped_interface)
 
+# -----------------------------------------------------------------------------
+# 四足 RobotInterface + ROS 接口库（没有自己的可执行节点）。
+#
+# 产物：库 ocs2_quadruped_interface
+#   点足 OCP 装配、SQP/DDP MPC 工厂、MPC/dummy ROS 节点函数、
+#   RViz / TF / 地形可视化。
+# 调用方：
+#   ocs2_anymal_mpc 的 AnymalMpcNode / AnymalDummyMRT
+#   ocs2_quadruped_loopshaping_interface 再包一层滤波器
+# -----------------------------------------------------------------------------
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -15,6 +26,7 @@ find_package(ocs2_ddp REQUIRED)
 find_package(ocs2_sqp REQUIRED)
 find_package(segmented_planes_terrain_model REQUIRED)
 
+# 接口库：OCP、MPC/dummy 节点函数、可视化与日志。
 add_library(${PROJECT_NAME}
         src/QuadrupedDummyNode.cpp
         src/QuadrupedInterface.cpp
@@ -60,6 +72,7 @@ install(
         DIRECTORY include/
         DESTINATION include/${PROJECT_NAME}
 )
+# config.rviz 和 visualization.launch.py 给 anymal_mpc / loopshaping_mpc 的 launch include。
 install(
         DIRECTORY config launch
         DESTINATION share/${PROJECT_NAME}/

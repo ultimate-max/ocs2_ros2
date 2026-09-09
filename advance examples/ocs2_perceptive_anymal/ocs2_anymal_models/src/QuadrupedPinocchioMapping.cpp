@@ -1,3 +1,10 @@
+/*
+ * OCS2 12 维关节向量与 Pinocchio 关节顺序之间的唯一重排点。
+ *
+ * extractPinocchioJointNames：按 Pinocchio joint id 排序得到 pinocchioJointNames_。
+ * extractFeetOrdering：用每条腿第一个关节（HAA）在该列表里的位置 / 3 得到足序映射。
+ * Camel URDF 上结果是 LF=0, LH=1, RF=2, RH=3，所以 OCS2 的 RF 对应 Pinocchio 第 2 条腿。
+ */
 #include "ocs2_anymal_models/QuadrupedPinocchioMapping.h"
 
 // Pinocchio
@@ -8,6 +15,7 @@ namespace anymal {
 
 QuadrupedPinocchioMapping::QuadrupedPinocchioMapping(const FrameDeclaration& frameDeclaration,
                                                      const ocs2::PinocchioInterface& pinocchioInterface) {
+  // 缓存髋/足端 frame id，再从 joint id 的排序推导 Pinocchio 足序。
   for (int i = 0; i < switched_model::NUM_CONTACT_POINTS; ++i) {
     hipFrameIds_[i] = getBodyId(frameDeclaration.legs[i].root, pinocchioInterface);
     footFrameIds_[i] = getBodyId(frameDeclaration.legs[i].tip, pinocchioInterface);
@@ -28,6 +36,7 @@ switched_model::joint_coordinate_s_t<SCALAR_T> getPinocchioJointVectorImpl(
     const switched_model::joint_coordinate_s_t<SCALAR_T>& jointPositions,
     const switched_model::feet_array_t<size_t>& mapFeetOrderOcs2ToPinocchio) {
   switched_model::joint_coordinate_s_t<SCALAR_T> pinocchioJointPositions;
+  // 输入段固定为 LF/RF/LH/RH，每段三关节；输出段位置由预计算映射决定。
   // OCS2 LF
   pinocchioJointPositions.template segment<3>(3 * mapFeetOrderOcs2ToPinocchio[0]) = jointPositions.template segment<3>(0);
   // OCS2 RF

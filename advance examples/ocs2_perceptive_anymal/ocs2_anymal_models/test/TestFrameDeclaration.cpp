@@ -1,5 +1,9 @@
 //
-// Created by rgrandia on 27.04.22.
+// TestFrameDeclaration.cpp
+//
+// 读 urdf/frame_declaration_anymal_c.info，检查 root / 腿名 / 碰撞球。
+// camelPinocchioMapping 断言 Camel URDF 的 Pinocchio 足序是 LF, LH, RF, RH
+// （OCS2 的 RF=1 对应 Pinocchio 下标 2）。
 //
 
 #include <gtest/gtest.h>

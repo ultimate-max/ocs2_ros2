@@ -1,5 +1,11 @@
 //
-// Created by rgrandia on 04.05.20.
+// testTerrainAdaptation.cpp
+//
+// 验证“贴地形”几何的几条不变量：
+//   - 水平地形上，align 不应改变纯 yaw 姿态，乱给的 roll/pitch 会被清掉
+//   - getHeadingAngleInWorld 对水平姿态就是 euler.z
+//   - 随机斜坡上，适配后机身 x 轴的水平投影方向与期望朝向一致
+//     （斜坡会改 roll/pitch，但不许把机器人拧到别的前方去）
 //
 
 #include <gtest/gtest.h>

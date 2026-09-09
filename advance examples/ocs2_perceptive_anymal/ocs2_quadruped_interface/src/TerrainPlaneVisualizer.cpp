@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 30.04.20.
-//
+/*
+ * 局部地形平面：直接 update() 画一块板；同步模块则用 ≥3 个名义落足点拟合。
+ * 话题 /ocs2_anymal/localTerrain，命令层会订它。
+ */
 
 #include "ocs2_quadruped_interface/TerrainPlaneVisualizer.h"
 
@@ -35,6 +36,7 @@ namespace switched_model
 
   void TerrainPlaneVisualizerSynchronizedModule::postSolverRun(const ocs2::PrimalSolution &primalSolution)
   {
+    // 每腿最多取一个名义落足原点；不足 3 点无法拟合平面。
     std::vector<vector3_t> regressionPoints;
     for (size_t leg = 0; leg < NUM_CONTACT_POINTS; ++leg)
     {

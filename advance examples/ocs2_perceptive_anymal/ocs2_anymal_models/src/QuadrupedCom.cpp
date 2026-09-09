@@ -1,3 +1,14 @@
+/*
+ * 质心与浮基动力学。核心是两套坐标约定之间的转换：
+ *
+ *   OCS2 6 维 [角; 线]  ←→  Pinocchio 6 维 [线; 角]
+ *   OCS2 EulerXYZ + 位置  ←→  Pinocchio 位置 + 四元数 xyzw
+ *   OCS2 12 关节足序      ←→  Pinocchio URDF 关节序
+ *
+ * calculateBaseLocalAccelerations：
+ *   CRBA 得到 M，nonLinearEffects 得到重力/科氏偏置，
+ *   把关节加速度耦合力减掉后，用 inertiaTensorSolveLinearAngular 求机身加速度。
+ */
 #include "ocs2_anymal_models/QuadrupedCom.h"
 #include "ocs2_anymal_models/DynamicsHelpers.h"
 
@@ -16,7 +27,7 @@
 namespace anymal {
 
 ocs2::PinocchioInterface createQuadrupedPinocchioInterfaceFromUrdfString(const std::string& urdfString) {
-  // add 6 DoF for the floating base
+  // free-flyer 配置含位置、四元数和关节 q，速度含 base 6 维速度。
   return ocs2::getPinocchioInterfaceFromUrdfString(urdfString, pinocchio::JointModelFreeFlyer());
 }
 
@@ -87,7 +98,7 @@ switched_model::base_coordinate_s_t<SCALAR_T> QuadrupedCom<SCALAR_T>::calculateB
   const auto configuration = getPinnochioConfiguration(basePose, jointPositions);
   const auto velocity = getPinnochioVelocity(baseLocalVelocities, jointVelocities);
 
-  // Calculate joint space inertial matrix
+  // CRBA 只填质量矩阵上三角；nonLinearEffects 含重力、科氏与离心偏置。
   pinocchio::crba(model, data, configuration);
 
   const vector_t dynamicBias = pinocchio::nonLinearEffects(model, data, configuration, velocity);
@@ -101,7 +112,7 @@ switched_model::base_coordinate_s_t<SCALAR_T> QuadrupedCom<SCALAR_T>::calculateB
   switched_model::vector6_s_t<SCALAR_T> baseForcesInBaseFrame = pinocchioBaseForces - dynamicBias.head(6);
   baseForcesInBaseFrame.noalias() -= data.M.template block<6, 12>(0, 6) * pinocchioMapping_.getPinocchioJointVector(jointAccelerations);
 
-  // M are symmetric but pinocchio only fills in the upper triangle.
+  // Pinocchio 仅填 M 上三角，恢复对称块后以 Schur 补求 base 加速度。
   switched_model::matrix6_s_t<SCALAR_T> Mb = data.M.topLeftCorner(6, 6).template selfadjointView<Eigen::Upper>();
   vector_t baseAcceleration = inertiaTensorSolveLinearAngular(Mb, baseForcesInBaseFrame);
 

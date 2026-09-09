@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 30.04.21.
-//
+/*
+ * 运动跟踪 Gauss-Newton 代价。误差在 CostElements 坐标里算，姿态改用机体系旋转误差。
+ *
+ * computeMotionTargets：从 (x,u) 抽出 72 维当前量。
+ * getParameters：参考 + sqrt(权重) 作为 CppAD 参数，避免权重进模型库。
+ */
 
 #include "ocs2_switched_model_interface/cost/MotionTrackingCost.h"
 
@@ -29,6 +32,7 @@ namespace switched_model {
             CostElements<SCALAR_T> motionTarget;
             motionTarget.eulerXYZ = eulerAngles;
             motionTarget.comPosition = getPositionInOrigin(basePose);
+            // 机体系 twist 旋到 origin，与参考轨迹同一组坐标。
             motionTarget.comAngularVelocity = rotateVectorBaseToOrigin(getAngularVelocity(base_baseTwist), eulerAngles);
             motionTarget.comLinearVelocity = rotateVectorBaseToOrigin(getLinearVelocity(base_baseTwist), eulerAngles);
             for (size_t leg = 0; leg < NUM_CONTACT_POINTS; ++leg) {
@@ -37,6 +41,7 @@ namespace switched_model {
                 motionTarget.jointVelocity[leg] = dqJoints.template segment<3>(3 * leg);
                 motionTarget.footVelocity[leg] = kinematics.footVelocityInOriginFrame(
                     leg, basePose, base_baseTwist, qJoints, dqJoints);
+                // 接触力保持机体系，和 input 前 12 维一致。
                 motionTarget.contactForce[leg] = u.template segment<3>(3 * leg);
             }
             return motionTarget.asVector();
@@ -46,7 +51,7 @@ namespace switched_model {
     MotionTrackingCost::MotionTrackingCost(const Weights &settings, const ad_kinematic_model_t &adKinematicModel,
                                            const ModelSettings &modelSettings)
         : adKinematicModelPtr_(adKinematicModel.clone()), modelSettings_(modelSettings) {
-        // Weights are sqrt of settings
+        // Weights are sqrt of settings：Gauss-Newton 用 √w * error 作为代价向量。
         CostElements<scalar_t> weightStruct;
         weightStruct.eulerXYZ = settings.eulerXYZ.cwiseSqrt();
         weightStruct.comPosition = settings.comPosition.cwiseSqrt();
@@ -92,7 +97,7 @@ namespace switched_model {
         const auto currentTargets = computeMotionTargets<ad_scalar_t>(state, input, *adKinematicModelPtr_);
         ad_vector_t errors = (currentTargets - referenceTargets).cwiseProduct(sqrtWeights);
 
-        // Rotation error, expressed in base frame
+        // 姿态通道换成机体系旋转误差，其余通道仍是加权的 (current - ref)。
         auto rotationErrorInBase = rotationErrorInLocalEulerXYZ<ad_scalar_t>(
             currentTargets.head<3>(), parameters.head<3>());
 

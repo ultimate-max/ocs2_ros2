@@ -3,6 +3,11 @@
  *
  *  Created on: Jun 4, 2020
  *      Author: Marko Bjelonic
+ *
+ * 提前触地适配：把从现在到下一次计划着地之间的该腿 bit 改成着地。
+ *
+ * testTrot：对角小跑，四腿同时提前 → 当前周期变成全 STANCE，下一周期不被改。
+ * testOverhangingSwingPhases：摆动跨过当前 Gait 末尾，适配会改到 nextGait。
  */
 
 // gtest

@@ -1,5 +1,9 @@
 //
-// Created by rgrandia on 02.12.21.
+// testSensitivity.cpp
+//
+// 对 tracking_cost_weights 加随机扰动，用 walking 动作跑闭环 MPC，
+// 打印状态/输入 RMSE 和权重，方便看代价权重灵敏度。
+// 当前 initPertubation=0.0，等于不扰动的一次基准跑。
 //
 
 #include <gtest/gtest.h>

@@ -30,6 +30,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "ocs2_legged_robot_ros/gait/GaitKeyboardPublisher.h"
 #include "rclcpp/rclcpp.hpp"
 
+#include <thread>
+#include <unistd.h>
+
 using namespace ocs2;
 using namespace legged_robot;
 
@@ -50,8 +53,22 @@ int main(int argc, char *argv[]) {
 
     GaitKeyboardPublisher gaitCommand(node, gaitCommandFile, robotName, true);
 
-    while (rclcpp::ok()) {
-        gaitCommand.getKeyboardCommand();
+    // Keyboard is optional: with enable_joy the node has no TTY, and gaits arrive
+    // on /legged_robot/gait_command. Always spin so that subscription is served.
+    std::thread keyboardThread;
+    if (isatty(STDIN_FILENO)) {
+        keyboardThread = std::thread([&gaitCommand]() {
+            while (rclcpp::ok()) {
+                gaitCommand.getKeyboardCommand();
+            }
+        });
+    } else {
+        std::cerr << "No TTY: gait switches come from /legged_robot/gait_command\n";
+    }
+
+    rclcpp::spin(node);
+    if (keyboardThread.joinable()) {
+        keyboardThread.detach();
     }
 
     // Successful exit

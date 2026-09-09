@@ -1,5 +1,10 @@
 //
-// Created by rgrandia on 02.12.21.
+// testMotionTracking.cpp
+//
+// 闭环 SQP-MPC 跟踪：
+//   trot_in_place     原地 standing-trot 1 s，结束时机身位置误差 < 0.1 m
+//   motion_tracking   回放 ocs2_anymal_commands 的 demo_motion.csv，误差 < 0.25 m
+// 用 MPC_MRT_Interface，每步把最优状态当作下一次观测（开环滚策略，不是物理仿真）。
 //
 
 #include <gtest/gtest.h>

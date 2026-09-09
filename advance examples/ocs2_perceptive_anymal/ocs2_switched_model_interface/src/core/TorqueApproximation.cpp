@@ -1,6 +1,8 @@
 //
 // Created by rgrandia on 08.12.21.
 //
+// τ_leg = −J_v^T λ，J_v 取雅可比块下 3 行。接触力必须已经在机体系。
+//
 
 #include "ocs2_switched_model_interface/core/TorqueApproximation.h"
 

@@ -1,6 +1,12 @@
-//
-// Created by rgrandia on 23.06.20.
-//
+/*
+ * TerrainModel 的感知实现。头文件 SegmentedPlanesTerrainModel.h 有坐标系说明。
+ *
+ * 本文件只做查询，不跑分割：
+ *   1. 在 planarRegions 里选一块平面（沿重力投影 + penalty）
+ *   2. 需要落足域时，在边界内长凸包并平移到投影点
+ *   3. 需要 SDF 时，裁高程子图再交给 SegmentedPlanesSignedDistanceField
+ * 高程层名字固定为 "elevation"，与平面分割节点的约定一致。
+ */
 
 #include "segmented_planes_terrain_model/SegmentedPlanesTerrainModel.h"
 
@@ -28,6 +34,7 @@ namespace switched_model
     TerrainPlane SegmentedPlanesTerrainModel::getLocalTerrainAtPositionInWorldAlongGravity(
         const vector3_t& positionInWorld, std::function<scalar_t(const vector3_t&)> penaltyFunction) const
     {
+        // 选一块平面：投影点在世界系，姿态取平面→世界旋转的转置（= world→terrain）。
         const auto projection = getBestPlanarRegionAtPositionInWorld(positionInWorld, planarTerrain_.planarRegions,
                                                                      std::move(penaltyFunction));
         if (projection.regionPtr == nullptr)
@@ -51,6 +58,7 @@ namespace switched_model
         }
 
         // Convert boundary and projection to terrain frame
+        // 16 顶点、1.05 扩张：在可能非凸的平面块里长一个较小的凸多边形，给落足约束用。
         const int numberOfVertices = 16; // Multiple of 4 is nice for symmetry.
         const double growthFactor = 1.05;
         const auto convexRegion = convex_plane_decomposition::growConvexPolygonInsideShape(
@@ -77,6 +85,7 @@ namespace switched_model
                                                                   const Eigen::Vector3d& maxCoordinates)
     {
         // Compute coordinates of submap
+        // XY 先投到地图内再裁子图；Z 直接传给 SDF 作为高度区间。
         const auto minXY =
             grid_map::lookup::projectToMapWithMargin(planarTerrain_.gridMap,
                                                      grid_map::Position(minCoordinates.x(), minCoordinates.y()));
@@ -103,6 +112,7 @@ namespace switched_model
     vector3_t SegmentedPlanesTerrainModel::getHighestObstacleAlongLine(const vector3_t& position1InWorld,
                                                                        const vector3_t& position2InWorld) const
     {
+        // 只看 XY 线段上的 elevation 最大值，给摆动腿判断“中间鼓起来多高”。
         const auto result = grid_map::lookup::maxValueBetweenLocations(
             {position1InWorld.x(), position1InWorld.y()}, {position2InWorld.x(), position2InWorld.y()},
             planarTerrain_.gridMap, *elevationData_);
@@ -113,6 +123,7 @@ namespace switched_model
         else
         {
             // return highest query point if the map didn't work.
+            // 查图失败时退回两端较高者，避免当成“中间没有障碍”。
             if (position1InWorld.z() > position2InWorld.z())
             {
                 return position1InWorld;
@@ -156,6 +167,7 @@ namespace switched_model
         }
         else
         {
+            // 水平距离小于一格：剖面退化成两端同一高度。
             grid_map::Index index;
             planarTerrain_.gridMap.getIndex({position1InWorld.x(), position1InWorld.y()}, index);
             scalar_t heightData = (*elevationData_)(index(0), index(1));

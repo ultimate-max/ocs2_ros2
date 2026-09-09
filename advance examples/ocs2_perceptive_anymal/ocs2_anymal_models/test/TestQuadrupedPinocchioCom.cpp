@@ -1,3 +1,10 @@
+//
+// TestQuadrupedPinocchioCom.cpp
+//
+// 把 Pinocchio QuadrupedCom 和 RobCoGen AnymalCamelCom 对同一组随机
+// 位姿 / 速度 / 关节加速度比较：总质量、机身局部加速度、质心变换。
+//
+
 #include <gtest/gtest.h>
 
 #include <ocs2_pinocchio_interface/urdf.h>

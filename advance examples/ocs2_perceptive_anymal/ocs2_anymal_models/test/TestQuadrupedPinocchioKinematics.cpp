@@ -1,3 +1,11 @@
+//
+// TestQuadrupedPinocchioKinematics.cpp
+//
+// 把 Pinocchio QuadrupedKinematics 和 RobCoGen AnymalCamelKinematics 对照：
+// 髋根位置、足端 Jacobian、足端姿态、碰撞球、相对速度。
+// 随机关节角，要求数值一致。
+//
+
 #include <gtest/gtest.h>
 
 #include <ocs2_pinocchio_interface/urdf.h>

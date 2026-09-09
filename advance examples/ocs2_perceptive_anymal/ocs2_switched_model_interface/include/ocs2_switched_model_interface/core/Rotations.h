@@ -1,6 +1,22 @@
 //
 // Created by rgrandia on 22.10.19.
 //
+// 机体系 ↔ 世界系（Origin）的旋转工具。
+//
+// 欧拉角约定与 SwitchedModel 一致：XYZ 内旋，单位 rad。
+//   o_R_b = Rx(roll) * Ry(pitch) * Rz(yaw)
+// 即先绕机体系 Z（偏航），再绕新 Y（俯仰），再绕新 X（滚转）。
+// 这和“先绕世界 X、再绕新 Y、再绕新 Z”的外旋写法是同一组角。
+//
+// 命名：
+//   BaseToOrigin：把机体系里的向量旋到世界系（左乘 o_R_b）
+//   OriginToBase：反过来（左乘 o_R_b^T）
+//
+// 直接旋向量比先组矩阵再乘更便宜（约 12 次乘法）。同一姿态要旋很多向量时，
+// 才值得先构造 rotationMatrixBaseToOrigin。
+//
+// 俯仰接近 ±90° 时，角速度 → 欧拉角导数的映射奇异（万向节锁），不要在那附近用。
+//
 
 #pragma once
 
@@ -12,10 +28,11 @@
 
 namespace switched_model {
     /**
+     * 机体系到世界系的旋转矩阵 o_R_b（3×3）。
      * Base to origin rotation matrix
      * @tparam SCALAR_T
-     * @param [in] eulerAnglesXYZ
-     * @return
+     * @param [in] eulerAnglesXYZ  XYZ 内旋，rad
+     * @return o_R_b，使得 v_world = o_R_b * v_base
      */
     template<typename SCALAR_T>
     Eigen::Matrix<SCALAR_T, 3, 3> rotationMatrixBaseToOrigin(const Eigen::Matrix<SCALAR_T, 3, 1> &eulerAnglesXYZ) {
@@ -61,11 +78,13 @@ namespace switched_model {
         return o_R_b;
     }
 
+    /** 世界系到机体系：o_R_b 的转置，v_base = b_R_o * v_world */
     template<typename SCALAR_T>
     Eigen::Matrix<SCALAR_T, 3, 3> rotationMatrixOriginToBase(const Eigen::Matrix<SCALAR_T, 3, 1> &eulerAngles) {
         return rotationMatrixBaseToOrigin<SCALAR_T>(eulerAngles).transpose();
     }
 
+    /** 平面内绕原点逆时针旋转 v，就地修改 */
     template<typename SCALAR_T>
     void rotateInPlace2d(Eigen::Matrix<SCALAR_T, 2, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -76,6 +95,7 @@ namespace switched_model {
         v.y() = s * vx + c * vy;
     }
 
+    /** rotateInPlace2d 的逆（绕 -angle），单独实现以便 CppAD 合并 sin/cos */
     template<typename SCALAR_T>
     void invRotateInPlace2d(Eigen::Matrix<SCALAR_T, 2, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -86,6 +106,7 @@ namespace switched_model {
         v.y() = -s * vx + c * vy;
     }
 
+    /** 绕 Z 轴旋转（内旋第三步：偏航），就地修改 */
     template<typename SCALAR_T>
     void rotateInPlaceZ(Eigen::Matrix<SCALAR_T, 3, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -96,6 +117,7 @@ namespace switched_model {
         v.y() = s * vx + c * vy;
     }
 
+    /** rotateInPlaceZ 的逆 */
     template<typename SCALAR_T>
     void invRotateInPlaceZ(Eigen::Matrix<SCALAR_T, 3, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -106,6 +128,7 @@ namespace switched_model {
         v.y() = -s * vx + c * vy;
     }
 
+    /** 绕 Y 轴旋转（内旋第二步：俯仰），就地修改 */
     template<typename SCALAR_T>
     void rotateInPlaceY(Eigen::Matrix<SCALAR_T, 3, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -116,6 +139,7 @@ namespace switched_model {
         v.z() = -s * vx + c * vz;
     }
 
+    /** rotateInPlaceY 的逆 */
     template<typename SCALAR_T>
     void invRotateInPlaceY(Eigen::Matrix<SCALAR_T, 3, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -126,6 +150,7 @@ namespace switched_model {
         v.z() = s * vx + c * vz;
     }
 
+    /** 绕 X 轴旋转（内旋第一步：滚转），就地修改 */
     template<typename SCALAR_T>
     void rotateInPlaceX(Eigen::Matrix<SCALAR_T, 3, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -136,6 +161,7 @@ namespace switched_model {
         v.z() = s * vy + c * vz;
     }
 
+    /** rotateInPlaceX 的逆 */
     template<typename SCALAR_T>
     void invRotateInPlaceX(Eigen::Matrix<SCALAR_T, 3, 1> &v, SCALAR_T angle) {
         const SCALAR_T c = cos(angle);
@@ -147,6 +173,7 @@ namespace switched_model {
     }
 
     /**
+     * 把机体系向量旋到世界系，不显式组矩阵。
      * Directly rotates a vector from base to origin.
      *
      * Uses 12 (3*4) multiplications, and 6 (3*2) additions.
@@ -166,6 +193,7 @@ namespace switched_model {
     }
 
     /**
+     * 把世界系向量旋到机体系。rotateVectorBaseToOrigin 的逆。
      * inverse of rotateVectorBaseToOrigin, use here the invRotate helpers instead of rotate(-angle),
      * otherwise the sin/cos(angle) and sin/cos(-angle) cannot be merged by CppAd
      */
@@ -179,6 +207,7 @@ namespace switched_model {
         return rotatedVector;
     }
 
+    /** XYZ 欧拉角 → 机体系到世界系的四元数 */
     template<typename SCALAR_T>
     Eigen::Quaternion<SCALAR_T> quaternionBaseToOrigin(const Eigen::Matrix<SCALAR_T, 3, 1> &eulerAngles) {
         return Eigen::Quaternion<SCALAR_T>(
@@ -187,6 +216,7 @@ namespace switched_model {
             Eigen::AngleAxis<SCALAR_T>(eulerAngles(2), Eigen::Matrix<SCALAR_T, 3, 1>::UnitZ()));
     }
 
+    /** 机体系到世界系的四元数 → XYZ 欧拉角。Eigen 的 eulerAngles 可能有多解。 */
     template<typename SCALAR_T>
     Eigen::Matrix<SCALAR_T, 3, 1> eulerAnglesFromQuaternionBaseToOrigin(
         const Eigen::Quaternion<SCALAR_T> &q_origin_base) {
@@ -194,10 +224,11 @@ namespace switched_model {
     }
 
     /**
+     * 叉积对应的 3×3 斜对称矩阵：[a]× b = a × b。
      * Calculates the skew matrix for vector cross product
      * @tparam Derived
-     * @param [in] in
-     * @return
+     * @param [in] in  3×1 向量
+     * @return 3×3 斜对称矩阵
      */
     template<typename SCALAR_T, typename Derived>
     Eigen::Matrix<SCALAR_T, 3, 3> crossProductMatrix(const Eigen::DenseBase<Derived> &in) {
@@ -211,6 +242,8 @@ namespace switched_model {
     }
 
     /**
+     * 机体系角速度 → XYZ 欧拉角对时间的导数：ėuler = M(euler) * ω_base。
+     * 俯仰接近 ±90° 时 M 奇异。
      * Computes the matrix which transforms derivatives of angular velocities in the body frame to euler angles derivatives
      * WARNING: matrix is singular when rotation around y axis is +/- 90 degrees
      * @param[in] eulerAngles: euler angles in xyz convention
@@ -232,6 +265,7 @@ namespace switched_model {
         return M;
     }
 
+    /** 直接算 ėuler，避免显式组 M。输入 ω 在机体系。 */
     template<typename SCALAR_T>
     Eigen::Matrix<SCALAR_T, 3, 1> angularVelocitiesToEulerAngleDerivatives(
         const Eigen::Matrix<SCALAR_T, 3, 1> &angularVelocitiesInBase,
@@ -249,6 +283,7 @@ namespace switched_model {
     }
 
     /**
+     * 把机体系向量旋到世界系，再对欧拉角求导：d/d(euler) (o_R_b(euler) * v_base)，结果 3×3。
      * Computes the derivative w.r.t eulerXYZ of rotating a vector from base to origin : d/d(euler) (o_R_b(euler) * v_base)
      *
      * @param[in] eulerAnglesXYZ: euler angles in xyz convention.
@@ -295,6 +330,7 @@ namespace switched_model {
         return jac;
     }
 
+    /** 当前姿态相对参考姿态的旋转误差，表达在世界系。欧拉角都是 XYZ。 */
     template<typename SCALAR_T>
     Eigen::Matrix<SCALAR_T, 3, 1> rotationErrorInWorldEulerXYZ(const Eigen::Matrix<SCALAR_T, 3, 1> &eulerXYZcurrent,
                                                                const Eigen::Matrix<SCALAR_T, 3, 1> &eulerXYZreference) {
@@ -302,6 +338,7 @@ namespace switched_model {
                                           rotationMatrixBaseToOrigin(eulerXYZreference));
     }
 
+    /** 当前姿态相对参考姿态的旋转误差，表达在机体系。欧拉角都是 XYZ。 */
     template<typename SCALAR_T>
     Eigen::Matrix<SCALAR_T, 3, 1> rotationErrorInLocalEulerXYZ(const Eigen::Matrix<SCALAR_T, 3, 1> &eulerXYZcurrent,
                                                                const Eigen::Matrix<SCALAR_T, 3, 1> &eulerXYZreference) {

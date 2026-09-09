@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 22.09.21.
-//
+/*
+ * 摩擦锥软约束。支撑腿：F_body → 世界 → 地形，再对 h 做惩罚。
+ * Hessian 只填姿态 3 维和该腿 3 维力，利用稀疏性。
+ */
 
 #include <ocs2_switched_model_interface/cost/FrictionConeCost.h>
 
@@ -43,6 +44,7 @@ namespace switched_model {
 
                 const matrix3_t t_R_w = orientationWorldToTerrainFromSurfaceNormalInWorld(
                     switchedModelPreComp.getSurfaceNormalInOriginFrame(leg));
+                // input 力在机体系；锥公式要求地形系（z=法向）。
                 const vector3_t forcesInWorld = w_R_b * input.segment(legIdx, 3);
                 const vector3_t forcesInTerrain = t_R_w * forcesInWorld;
                 const scalar_t h = frictionConeConstraint(config_, forcesInTerrain);

@@ -1,8 +1,10 @@
 /*
- * AnymalCamelCom.h
+ * AnymalCamelCom.cpp
  *
  *  Created on: Nov, 2018
  *      Author: farbod
+ *
+ * 用 RobCoGen JSIM / InverseDynamics 算机身局部加速度，供 Pinocchio COM 对照。
  */
 
 #include "AnymalCamelCom.h"

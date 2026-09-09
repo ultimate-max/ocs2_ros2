@@ -1,6 +1,20 @@
 cmake_minimum_required(VERSION 3.14)
 project(ocs2_switched_model_interface)
 
+# -----------------------------------------------------------------------------
+# 与 URDF 无关的四足 OCP 内核。
+#
+# 本包定义 switched-model 的状态/输入布局（各 24 维）、接触模式 0–15、
+# 步态逻辑、质心+运动学动力学（CppAD）、解析 IK、ROS 消息转换。
+# 具体机器人的几何和惯性由 ocs2_anymal_models 等包实现
+# ComModelBase / KinematicsModelBase，不在这里读 URDF。
+#
+# 产物：库 ocs2_switched_model_interface
+# 依赖：ocs2_ros_interfaces、ocs2_robotic_tools、ocs2_switched_model_msgs
+# 子目录 core / logic / dynamics / cost / constraint / foot_planner / terrain
+# 编进同一个库。
+# -----------------------------------------------------------------------------
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()

@@ -1,6 +1,10 @@
-//
-// Created by rgrandia on 13.03.20.
-//
+/*
+ * 摆动规划器实现。updateSwingMotions 是主入口。
+ *
+ * 启发式落足：当前支撑腿用 lastContact；未来支撑用参考轨迹中点足端位置，
+ * 第一段未来支撑再加倒立摆修正 √(h/g)*(v-v_des)（只改 xy）。
+ * 名义地形：向 TerrainModel 查询凸包，并用髋在着地/离地时的运动学惩罚打分。
+ */
 
 #include <ocs2_switched_model_interface/foot_planner/SwingTrajectoryPlanner.h>
 
@@ -343,7 +347,7 @@ namespace switched_model {
         const auto initDesiredBaseLinearVelocityInWorld =
                 rotateVectorBaseToOrigin(getLinearVelocity(initDesiredBaseTwistInBase), initDesiredOrientation);
 
-        // Compute zmp / inverted pendulum foot placement offset: delta p = sqrt(h / g) * (v - v_des)
+        // 倒立摆/ZMP 修正：Δp = √(h/g) * (v_meas - v_des)，只作用在下一段落足的 xy。
         scalar_t pendulumFrequency = std::sqrt(settings_.invertedPendulumHeight / 9.81);
         scalar_t zmpX = pendulumFrequency * (initBaseLinearVelocityInWorld.x() - initDesiredBaseLinearVelocityInWorld.
                                              x());
@@ -421,6 +425,7 @@ namespace switched_model {
                 // Get previous foothold if there was one at this time
                 const FootPhase *previousIterationContact = getFootPhaseIfInContact(leg, middleContactTime);
 
+                // 着地太近则沿用上一周期的凸地形，避免落足点来回跳。
                 if (timeTillContact < settings_.previousFootholdTimeDeadzone && previousIterationContact != nullptr) {
                     // Simply copy the information out of the previous iteration
                     nominalFootholdTerrain.push_back(*previousIterationContact->nominalFootholdConstraint());
@@ -449,6 +454,7 @@ namespace switched_model {
                         leg, basePoseAtLiftoff);
                     const auto hipOrientationInWorldLiftoff = kinematicsModel_->orientationLegRootToOriginFrame(
                         leg, basePoseAtLiftoff);
+                    // 运动学惩罚：着地髋 + 离地髋，过伸和内收都会加分（分越高越差）。
                     ApproximateKinematicsConfig config;
                     config.kinematicPenaltyWeight = settings_.legOverExtensionPenalty;
                     config.maxLegExtension = settings_.nominalLegExtension;
@@ -540,7 +546,7 @@ namespace switched_model {
     }
 
     void SwingTrajectoryPlanner::adaptJointReferencesWithInverseKinematics(scalar_t finalTime) {
-        const scalar_t damping = 0.01; // Quite some damping on the IK to get well conditions references.
+        const scalar_t damping = 0.01; // IK 阻尼，避免奇异附近关节参考乱跳。
 
         for (int k = 0; k < targetTrajectories_.timeTrajectory.size(); ++k) {
             const scalar_t t = targetTrajectories_.timeTrajectory[k];
@@ -590,7 +596,7 @@ namespace switched_model {
     void SwingTrajectoryPlanner::updateLastContact(int leg, scalar_t expectedLiftOff,
                                                    const vector3_t &currentFootPosition,
                                                    const TerrainModel &terrainModel) {
-        // Get orientation from terrain model, position from the kinematics
+        // 平面姿态来自地形模型，原点改成当前运动学足端位置。
         auto lastContactTerrain = terrainModel.getLocalTerrainAtPositionInWorldAlongGravity(currentFootPosition);
         lastContactTerrain.positionInWorld = currentFootPosition;
         lastContacts_[leg] = {expectedLiftOff, lastContactTerrain};
@@ -630,7 +636,7 @@ namespace switched_model {
 
     vector3_t SwingTrajectoryPlanner::filterFoothold(const vector3_t &newFoothold,
                                                      const vector3_t &previousFoothold) const {
-        // Apply Position deadzone and low pass filter
+        // 死区：新落足离旧点太近就沿用；否则按 previousFootholdFactor 低通。
         if ((newFoothold - previousFoothold).norm() < settings_.previousFootholdDeadzone) {
             return previousFoothold;
         } else {

@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 28.09.20.
-//
+/*
+ * 求解前查询 SegmentedPlanesTerrainModelRos。有新地形才 reset + publish。
+ * getTerrainModel() 会拿走内部指针，没有更新时返回空。
+ */
 
 #include "ocs2_quadruped_interface/TerrainReceiver.h"
 

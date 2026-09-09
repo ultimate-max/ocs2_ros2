@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 26.06.20.
-//
+/*
+ * SDF 碰撞回避软约束。球心 origin 系；h = sdf(p) - r。
+ * 没有 SDF 或球未激活时代价为 0。
+ */
 
 #include "ocs2_switched_model_interface/cost/CollisionAvoidanceCost.h"
 
@@ -35,6 +36,7 @@ namespace switched_model {
                 if (collisionSpheresActive[i]) {
                     const auto &collisionSphere = collisionSpheres[i];
                     const auto sdfDistance = sdfPtr->value(collisionSphere.position);
+                    // sdf>0 在障碍外侧；减去半径后 h>=0 表示球未侵入。
                     const auto h_sdf = sdfDistance - collisionSphere.radius;
 
                     SingleLinearStateInequalitySoftConstraint linearStateInequalitySoftConstraint;
@@ -77,6 +79,7 @@ namespace switched_model {
 
                     SingleLinearStateInequalitySoftConstraint linearStateInequalitySoftConstraint;
                     linearStateInequalitySoftConstraint.penalty = penalty_.get();
+                    // 二次近似需要 dh/dp = ∇sdf，作为 Single 约束的 A。
                     linearStateInequalitySoftConstraint.A = sdfFirstOrder.second.transpose();
                     linearStateInequalitySoftConstraint.h = h_sdf;
 

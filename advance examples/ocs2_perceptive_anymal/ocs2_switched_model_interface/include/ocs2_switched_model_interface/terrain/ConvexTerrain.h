@@ -1,6 +1,13 @@
 //
 // Created by rgrandia on 23.06.20.
 //
+// 凸落足域：一块 TerrainPlane + 地形系 x-y 上的凸多边形边界（逆时针）。
+//
+// boundary 为空表示“整块无限平面都可以踩”（PlanarTerrainModel 默认如此）。
+// 有边界时 StancePhase 会生成 A p_world + b >= 0，FootPlacementCost 软约束足端。
+//
+// 投影：先变到地形系，2D 凸包投影（内部距离为负的平方），再抬回 z=0 的平面。
+//
 
 #pragma once
 
@@ -13,6 +20,9 @@
 
 namespace switched_model
 {
+    /**
+     * 局部凸地形。boundary 在平面局部 xy，最后一点连回第一点。
+     */
     struct ConvexTerrain
     {
         /// Plane coordinate defining the origin of the terrain
@@ -34,6 +44,9 @@ namespace switched_model
     }
 
     /**
+     * 把 2D 点投到凸多边形边界。返回 (有符号距离平方, 投影点)：
+     * 内部为负、外部为正、边上为 0。距离是到最近边/顶点的欧氏距离平方。
+     *
      * Projects a 2D point into boundary of a 2D convex polygon.
      * @param [in] boundary: The vertices of the polygon in clockwise or counter-clockwise order.
      * @param [in] p: The 2D point.
@@ -83,6 +96,8 @@ namespace switched_model
     }
 
     /**
+     * 3D 点投到凸多边形所在平面：先到地形系，内部则 z=0 原 xy，外部则投到 2D 边界。
+     *
      * Projects a 3D point onto a 3D convex polygon.
      * @param [in] convexTerrain: The 3D convex polygon.
      * @param [in] p: The 3D point.

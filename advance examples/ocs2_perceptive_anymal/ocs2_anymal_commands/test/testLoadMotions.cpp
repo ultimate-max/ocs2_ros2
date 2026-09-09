@@ -1,5 +1,15 @@
 //
-// Created by rgrandia on 05.10.21.
+// testLoadMotions.cpp
+//
+// 覆盖 CSV 解析和两种动作格式的解码。
+// 测试数据在 test/data/：
+//   testCsv.txt          最小三列表，只测 readCsv
+//   testMotion.txt       关节空间格式，测 readMotion
+//   animatedMotion.txt   更长的关节空间动作
+//   cartesianMotion.txt  笛卡尔足端格式，测 readCartesianMotion
+//
+// 步态合法性由 isValidGait() 检查：时长 > 0、eventPhases 落在 (0,1) 且有序、
+// modeSequence 比 eventPhases 多一个。
 //
 
 #include <gtest/gtest.h>

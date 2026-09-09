@@ -1,6 +1,13 @@
 //
 // Created by rgrandia on 13.02.20.
 //
+// 读 task.info + frame_declaration.info + loopshaping.info，
+// 先 getAnymalInterface，再按 eliminate-pattern 包一层滤波器。
+//
+// loopshaping_property_tree::load() 看到 s_inv_filter 会 invert=true 得到 S，
+// 类型是 LoopshapingType::eliminatepattern：增广系统的输入是滤波后的 v，
+// 原系统输入 u 由滤波器状态和 v 线性组合还原。
+//
 
 #include "ocs2_anymal_loopshaping_mpc/AnymalLoopshapingInterface.h"
 
@@ -30,6 +37,7 @@ getAnymalLoopshapingInterface(
     std::shared_ptr<ocs2::LoopshapingDefinition> loopshapingDefinition) {
   auto quadrupedInterface =
       getAnymalInterface(urdf, std::move(settings), frameDeclaration);
+  // 用名义工况的输入 Hessian 当滤波输入的二次代价，避免再手调一整张 R。
   loopshapingDefinition->costMatrix() =
       quadrupedInterface->nominalCostApproximation().dfduu;
   loopshapingDefinition->print();

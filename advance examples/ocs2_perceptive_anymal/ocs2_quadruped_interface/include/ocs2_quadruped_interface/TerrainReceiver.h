@@ -1,6 +1,15 @@
 //
 // Created by rgrandia on 28.09.20.
 //
+// 把 ROS 上的分段平面地形写进 MPC 用的 TerrainModel。
+//
+// 内部是 SegmentedPlanesTerrainModelRos：订平面分割结果。
+// 每次求解前（preSolverRun）：
+//   - 若有新地形，reset 到 ModeScheduleManager 持有的 Synchronized<TerrainModel>
+//   - 再调用 segmentedPlanesRos_->publish()（例如 SDF 点云）
+//
+// 没有新消息时什么都不改，求解器继续用上一份地形。
+//
 
 #pragma once
 

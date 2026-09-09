@@ -1,8 +1,11 @@
 /*
- * KinematicsModelBase.h
+ * KinematicsModelBase.cpp
  *
  *  Created on: Aug 3, 2017
  *      Author: Farbod
+ *
+ * 头文件里非纯虚函数的实现：用 o_R_b 把机体系量旋到世界系，
+ * 以及用雅可比下 3 行算足端速度。右侧腿根姿态绕 z 转 180°。
  */
 
 #include "ocs2_switched_model_interface/core/KinematicsModelBase.h"
@@ -28,6 +31,7 @@ namespace switched_model {
         auto rotationLegRootToOrigin = rotationMatrixBaseToOrigin(getOrientation(basePose));
         if (footIndex == 1 || footIndex == 3) {
             // Right side, need to point the x-axis backwards and y outwards = 180deg turn around z-axis
+            // 右侧腿（RF / RH）：腿根 x 朝后、y 朝外，等于绕 z 转 180°
             rotationLegRootToOrigin.col(0) = -rotationLegRootToOrigin.col(0); // flip x-axis
             rotationLegRootToOrigin.col(1) = -rotationLegRootToOrigin.col(1); // flip y-axis
         }

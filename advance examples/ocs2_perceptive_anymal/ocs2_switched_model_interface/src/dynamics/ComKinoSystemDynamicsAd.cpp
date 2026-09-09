@@ -1,6 +1,10 @@
 //
 // Created by rgrandia on 18.09.19.
 //
+// ẋ = [质心 12 维导数 | 关节速度 12 维]。
+// 外力：每腿 λ 在机体系，Jc^T λ = [Σ r×λ, Σ λ]，再加上世界系外力旋到机体系。
+// CppAD 库名：<robotName>_dynamics。
+//
 
 #include "ocs2_switched_model_interface/dynamics/ComKinoSystemDynamicsAd.h"
 
@@ -20,6 +24,7 @@ namespace switched_model {
             const vector3_s_t<SCALAR_T> baseEulerAngles = getOrientation(basePose);
 
             // contact JacobianTransposeLambda
+            // 每腿：力矩 += r_foot × λ，力 += λ。λ 已在机体系。
             base_coordinate_s_t<SCALAR_T> JcTransposeLambda = base_coordinate_s_t<SCALAR_T>::Zero();
             for (size_t i = 0; i < NUM_CONTACT_POINTS; i++) {
                 const vector3_s_t<SCALAR_T> baseToFootInBase = kinematicsModel.
@@ -78,6 +83,7 @@ namespace switched_model {
                                           ad_parameters_t(parameters));
 
         // extended state time derivatives
+        // 后 12 维就是输入里的关节速度：q 当积分器
         ad_vector_t stateDerivative(state.rows());
         stateDerivative << comStateDerivative, dqJoints;
         return stateDerivative;
@@ -114,6 +120,7 @@ namespace switched_model {
         /*
          * Base dynamics with the following assumptions:
          *  - Zero joint acceleration
+         * 机身加速度假设关节加速度为 0，接触力已含在 extForce 里。
          */
         stateDerivativeCoM.segment(6, 6) = comModel.calculateBaseLocalAccelerations(
             basePose, baseLocalVelocities, qJoints, qdJoints,

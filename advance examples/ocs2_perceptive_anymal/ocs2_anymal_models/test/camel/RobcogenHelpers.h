@@ -1,6 +1,17 @@
 //
 // Created by rgrandia on 23.09.20.
 //
+// 把 RobCoGen 的 JSIM / 逆动力学收成「机身 6 维加速度」。
+//
+// getBaseDynamicsTermsImpl 抽出：
+//   Mb   机身 6x6 惯量（先角后线，和 OCS2 一致）
+//   Mj   关节对机身的耦合
+//   C    科氏 / 离心
+//   invMbG  重力项（世界 -z，9.81，旋到机体系）
+//
+// computeBaseAcceleration：baseForces = F - C - Mj q̈，再
+// inertiaTensorSolveAngularLinear(Mb, ·) - invMbG。
+//
 
 #pragma once
 

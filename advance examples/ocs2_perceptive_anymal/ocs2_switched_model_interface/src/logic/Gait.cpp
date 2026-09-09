@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 15.03.20.
 //
+// Gait 合法性、相位折返、按相位查模式。实现与头文件约定一一对应。
+// getModeIndexFromPhase 用 upper_bound：第一个 > phase 的 eventPhase 的下标就是当前模式。
+//
 
 #include <ocs2_switched_model_interface/logic/Gait.h>
 

@@ -1,12 +1,14 @@
-//
-// Created by rgrandia on 27.11.20.
-//
+/*
+ * PCA 拟合平面。协方差最小特征向量 = 法向；z<0 则翻转。
+ * 第二特征值过小说明点共线，法向退回 +z。
+ */
 
 #include "ocs2_switched_model_interface/terrain/PlaneFitting.h"
 
 namespace switched_model {
     NormalAndPosition estimatePlane(const std::vector<vector3_t> &regressionPoints) {
         // Fit a plane that minimizes the normal distance to the provided regression points. Assumes at least 3 points are given.
+        // 协方差 = E[xxᵀ] - mean meanᵀ。最小特征值方向垂直于点云主平面。
         assert(regressionPoints.size() >= 3);
 
         // Collect statistics of the points

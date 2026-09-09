@@ -1,6 +1,15 @@
 //
 // Created by rgrandia on 13.02.20.
 //
+// mpc_node —— loopshaping MPC 求解进程。
+//
+// argv 与普通 MPC 相同：[1] URDF 路径  [2] 配置名（c_series）。
+// 接口换成 getAnymalLoopshapingInterface，ROS 循环是 quadrupedLoopshapingMpcNode。
+// algorithm 仍由 task.info 决定 DDP / SQP。
+//
+// 本进程不加载地形图。地形出现在 PerceptiveMpcDemo，或运行时由其它节点注入。
+// 交互式演示用 mpc.launch.py（带 gait/target），过障用 perceptive_mpc_demo.launch.py。
+//
 
 #include <ocs2_ddp/DDP_Settings.h>
 #include <ocs2_mpc/MPC_Settings.h>

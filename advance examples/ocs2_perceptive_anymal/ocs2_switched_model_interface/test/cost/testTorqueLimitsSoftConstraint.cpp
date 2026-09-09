@@ -1,5 +1,10 @@
 //
-// Created by rgrandia on 26.07.21.
+// testTorqueLimitsSoftConstraint.cpp
+//
+// 验证力矩软限幅：
+//   - 对称限幅中点（τ=0）梯度为 0，二次近似的 f 与 getValue 一致
+//   - 限幅设成 1e30 时，梯度/Hessian 数值上接近 0（等于没限）
+// 力矩对状态/输入的雅可比按腿填 3×3 稀疏块，与实现里的 sparsity 假设一致。
 //
 
 #include <gtest/gtest.h>

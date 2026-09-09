@@ -1,17 +1,24 @@
+; =============================================================================
+; multiple_shooting.info —— SQP 多重射击设置（algorithm=SQP 时 mpc_node 读取）
+;
+; dt 应和 task.info 里 rollout.timeStep 一个量级。sqpIteration=1 表示每个
+; MPC 周期只做一轮 SQP，靠热启动在时间上迭代。
+; =============================================================================
+
 multiple_shooting
 {
-  dt                                    0.015
-  sqpIteration                          1
-  deltaTol                              1e-4
-  g_max                                 1e-2
-  g_min                                 1e-6
-  inequalityConstraintMu                0.1
-  inequalityConstraintDelta             5.0
-  projectStateInputEqualityConstraints  true
+  dt                                    0.015  ; 离散步长 [s]
+  sqpIteration                          1      ; 每个 MPC 周期的 SQP 迭代次数
+  deltaTol                              1e-4   ; x、u 的 RMS 更新低于此值则停
+  g_max                                 1e-2   ; 约束违反过大时的线搜索规则阈值
+  g_min                                 1e-6   ; 认为约束已满足的阈值
+  inequalityConstraintMu                0.1    ; 不等式松弛障碍 μ
+  inequalityConstraintDelta             5.0    ; 不等式松弛障碍 δ
+  projectStateInputEqualityConstraints  true   ; 把 Cx+Du+e 投影掉
   printSolverStatistics                 true
   printSolverStatus                     false
   printLinesearch                       false
-  useFeedbackPolicy                     true
+  useFeedbackPolicy                     true   ; true=反馈策略，false=纯前馈
   integratorType                        RK2
   nThreads                              4
   threadPriority                        50

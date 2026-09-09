@@ -1,5 +1,11 @@
 //
-// Created by rgrandia on 03.11.21.
+// testReferenceExtrapolation.cpp
+//
+// 只测“平面地形 + 常值速度命令”两条解析解：
+//   1. 纯平移、yawRate=0  → 位置沿世界系速度匀速走，姿态不变
+//   2. 原地旋转、线速度=0 → yaw 匀速增加，位置不变
+//
+// 斜坡 / GridMap 外推没有解析解，不在这里覆盖；那条路径看 PerceptiveMpcDemo。
 //
 
 #include <gtest/gtest.h>

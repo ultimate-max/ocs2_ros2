@@ -1,6 +1,13 @@
 //
 // Created by rgrandia on 15.03.20.
 //
+// GaitSchedule 队列：时间只能向前。
+//
+// advanceToTime          单步态循环、两个步态交接
+// setGaitSequenceAfterCurrentGait  当前周期结束后拼接
+// setGaitAtTime          指定时刻切开（含 t=t0、缩短当前周期、插到很远的未来）
+// setGaitAfterTime       等到周期边界再接，不改已有 duration
+//
 
 #include <gtest/gtest.h>
 

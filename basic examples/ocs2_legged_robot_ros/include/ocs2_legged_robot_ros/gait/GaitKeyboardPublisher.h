@@ -33,6 +33,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <ocs2_legged_robot/gait/ModeSequenceTemplate.h>
 
 #include <ocs2_msgs/msg/mode_schedule.hpp>
+#include <std_msgs/msg/string.hpp>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -52,15 +54,21 @@ namespace ocs2::legged_robot
          * returns after one user input. */
         void getKeyboardCommand();
 
+        /** Look up gait.info and publish a ModeSchedule on <robot>_mpc_mode_schedule. */
+        void publishGaitCommand(std::string gaitCommand);
+
     private:
         /** Prints the list of available gaits. */
         static void printGaitList(const std::vector<std::string>& gaitList);
+        void gaitCommandCallback(const std_msgs::msg::String::ConstSharedPtr& msg);
 
         std::vector<std::string> gaitList_;
         std::map<std::string, ModeSequenceTemplate> gaitMap_;
 
         rclcpp::Publisher<ocs2_msgs::msg::ModeSchedule>::SharedPtr
         modeSequenceTemplatePublisher_;
+        rclcpp::Subscription<std_msgs::msg::String>::SharedPtr gaitCommandSubscriber_;
+        rclcpp::Logger logger_{rclcpp::get_logger("GaitKeyboardPublisher")};
     };
 }
 #endif // GAITKEYBOARDPUBLISHER_H

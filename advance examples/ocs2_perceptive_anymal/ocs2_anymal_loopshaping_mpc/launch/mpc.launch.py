@@ -1,3 +1,14 @@
+"""
+mpc.launch.py —— loopshaping MPC 的交互式演示（求解 + dummy + 键盘命令）。
+
+和 ocs2_anymal_mpc/mpc.launch.py 类似，但：
+  - 节点换成 loopshaping 的 mpc_node / dummy_mrt
+  - 只拉 gait_command_node 和 target_command_node，没有 motion_command_node
+  - 默认不加载 PNG 地形；过障请用 perceptive_mpc_demo.launch.py
+
+prefix 默认 xterm -e，可用 OCS2_TERMINAL_PREFIX 覆盖。
+"""
+
 import os
 
 import xacro
@@ -65,6 +76,7 @@ def generate_launch_description():
                 'description_name': LaunchConfiguration('description_name'),
             }.items()
         ),
+        # loopshaping 求解器。argv = description_name（URDF 路径）+ config_name。
         Node(
             package='ocs2_anymal_loopshaping_mpc',
             executable='ocs2_anymal_loopshaping_mpc_mpc_node',

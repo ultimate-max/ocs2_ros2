@@ -1,6 +1,18 @@
 //
 // Created by rgrandia on 24.04.20.
 //
+// 单腿足端相位：支撑相 vs 摆动相。
+//
+// FootPhase 是接口。三种实现：
+//   StancePhase        着地。位置钉在名义落足点，速度/加速度=0。
+//                      提供凸多边形切向不等式，给 FootPlacementCost 用。
+//   SwingPhase         在离地平面和着地平面之间插 3D 五次样条。
+//                      可选 SDF 间隙曲线；没有着地平面时做“半摆动”（抬起来停在空中）。
+//   ExternalSwingPhase 直接从参考轨迹插值足端位置/速度（演示动作回放）。
+//
+// 位置、速度、法向都在世界/origin 系。
+// FootTangentialConstraintMatrix：A p_world + b >= 0，只在支撑相、边界非空时有。
+//
 
 #pragma once
 
@@ -12,6 +24,8 @@
 
 namespace switched_model {
     /**
+     * 世界系切向半空间：A_p * p_world + b >= 0。每行对应凸多边形的一条边。
+     *
      * Linear inequality constraint A_p * p_world + b >=  0
      */
     struct FootTangentialConstraintMatrix {
@@ -19,10 +33,15 @@ namespace switched_model {
         vector_t b;
     };
 
+    /**
+     * 从凸地形边界生成切向约束。margin>0 把多边形向内收缩。
+     */
     FootTangentialConstraintMatrix tangentialConstraintsFromConvexTerrain(
         const ConvexTerrain &stanceTerrain, scalar_t margin);
 
     /**
+     * 规划好的足端相位基类：支撑或摆动。
+     *
      * Base class for a planned foot phase : Stance or Swing.
      */
     class FootPhase {
@@ -38,33 +57,34 @@ namespace switched_model {
         /** Returns the contact flag for this phase. Stance phase: True, Swing phase: false */
         virtual bool contactFlag() const = 0;
 
-        /** Returns the unit vector pointing in the normal direction */
+        /** 世界系单位法向（摆动中会从离地面插值到着地面）。 */
         virtual vector3_t normalDirectionInWorldFrame(scalar_t time) const = 0;
 
-        /** Nominal foothold location (upcoming for swinglegs) */
+        /** 名义落足点（摆动腿是即将着地点）。 */
         virtual vector3_t nominalFootholdLocation() const = 0;
 
-        /** Convex terrain that constrains the foot placement. (null for swinglegs) */
+        /** 摆动腿为 nullptr。 */
         virtual const ConvexTerrain *nominalFootholdConstraint() const { return nullptr; };
 
-        /** Foot reference position in world frame */
+        /** 世界系足端参考位置 / 速度 / 加速度。 */
         virtual vector3_t getPositionInWorld(scalar_t time) const = 0;
 
-        /** Foot reference velocity in world frame */
         virtual vector3_t getVelocityInWorld(scalar_t time) const = 0;
 
-        /** Foot reference acceleration in world frame */
         virtual vector3_t getAccelerationInWorld(scalar_t time) const = 0;
 
-        /** Returns the position inequality constraints formulated in the tangential direction */
+        /** 切向多边形约束，仅支撑相且边界非空时非空。 */
         virtual const FootTangentialConstraintMatrix *getFootTangentialConstraintInWorldFrame() const {
             return nullptr;
         };
 
+        /** SDF 最小离地间隙；无 SDF 时为 0。 */
         virtual scalar_t getMinimumFootClearance(scalar_t time) const { return 0.0; };
     };
 
     /**
+     * 支撑相：足端钉在凸地形原点，切向约束把落足锁在多边形内。
+     *
      * Encodes a planned stance phase on a terrain plane.
      * The normal constraint makes the foot converge to the terrain plane when positionGain > 0.0
      */
@@ -100,6 +120,8 @@ namespace switched_model {
     };
 
     /**
+     * 摆动相：离地事件到着地事件之间的 3D 样条 + 可选 SDF 间隙曲线。
+     *
      * Encodes a swing trajectory between two terrain planes.
      * A spline based swing motion is designed in both liftoff and target plane.
      */
@@ -107,7 +129,7 @@ namespace switched_model {
     public:
         struct SwingEvent {
             scalar_t time;
-            scalar_t velocity;
+            scalar_t velocity;               ///< 法向速度：离地沿竖直，着地沿目标法向
             const TerrainPlane *terrainPlane;
         };
 
@@ -115,11 +137,11 @@ namespace switched_model {
             struct Node {
                 /// Time progress in the swing phase in [0, 1]
                 scalar_t phase = 0.5;
-                /// Swing height in normal direction
+                /// Swing height in normal direction. 沿摆动平面法向的抬腿高度 [m]
                 scalar_t swingHeight = 0.1;
                 /// Velocity in normal direction
                 scalar_t normalVelocity = 0.0;
-                /// Swing progress in tangential direction in [0, 1]
+                /// Swing progress in tangential direction in [0, 1]：0=离地点，1=着地点
                 scalar_t tangentialProgress = 0.5;
                 /// Tangantial velocity as a factor of the average velocity. The tangential velocity will be: velocityFactor * swingdistance / dt
                 scalar_t tangentialVelocityFactor = 1.0;
@@ -179,6 +201,8 @@ namespace switched_model {
     };
 
     /**
+     * 从参考轨迹线性插值出来的摆动，不做地形适配。
+     *
      * Encodes a swing trajectory derived directly from the reference motion
      */
     class ExternalSwingPhase final : public FootPhase {

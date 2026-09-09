@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 13.02.19.
-//
+/*
+ * RViz 可视化。构造时创建全部 /ocs2_anymal/... 发布器，并 launch TF 发布。
+ *
+ * update() 用 observation.time（MPC 时间）限频，不是墙钟。
+ * 笛卡尔量都变到世界系再画：足端位置 = p + R * p_foot_base，力 = R * λ_base。
+ */
 
 #include "ocs2_quadruped_interface/QuadrupedVisualizer.h"
 
@@ -78,6 +81,7 @@ QuadrupedVisualizer::QuadrupedVisualizer(
       node->create_publisher<visualization_msgs::msg::MarkerArray>(
           "/ocs2_anymal/currentCollisionSpheres", 1);
 
+  // 第二个参数是 descriptionName，当前 TF 发布器内部未使用。
   quadrupedTfPublisher_.launchNode(node, "ocs2_anymal_description",
                                    std::move(jointNames), std::move(baseName));
 }
@@ -85,6 +89,7 @@ QuadrupedVisualizer::QuadrupedVisualizer(
 void QuadrupedVisualizer::update(const ocs2::SystemObservation& observation,
                                  const ocs2::PrimalSolution& primalSolution,
                                  const ocs2::CommandData& command) {
+  // DummyObserver 入口：当前姿态、参考轨迹、优化轨迹一起刷。
   if (observation.time - lastTime_ > minPublishTimeDifference_) {
     const auto timeStamp = node_->get_clock()->now();
     publishObservation(timeStamp, observation);
@@ -98,6 +103,7 @@ void QuadrupedVisualizer::update(const ocs2::SystemObservation& observation,
 
 void QuadrupedVisualizer::publishObservation(
     rclcpp::Time timeStamp, const ocs2::SystemObservation& observation) {
+  // 只取前 24 维机器人状态（增广状态时系统部分在头部）。
   // Extract components from state
   const state_vector_t switchedState = observation.state.head(STATE_DIM);
   const base_coordinate_t basePose = getBasePose(switchedState);
@@ -154,6 +160,7 @@ void QuadrupedVisualizer::publishCartesianMarkers(
     rclcpp::Time timeStamp, const contact_flag_t& contactFlags,
     const feet_array_t<vector3_t>& feetPosition,
     const feet_array_t<vector3_t>& feetForce) const {
+  // 每腿：足端球 + 力箭头；再加 CoP 球和支撑多边形。共 10 个 marker。
   // Reserve message
   const int numberOfCartesianMarkers = 10;
   visualization_msgs::msg::MarkerArray markerArray;
@@ -370,6 +377,7 @@ void QuadrupedVisualizer::publishOptimizedStateTrajectory(
       std::move(mpcBasePositionMsgs), ocs2::Color::red, trajectoryLineWidth_));
   markerArray.markers.back().ns = "Base Trajectory";
 
+  // 未来落足：模式从摆动变为着地、且事件时刻在优化时域内，画一个球。
   // Future footholds
   visualization_msgs::msg::Marker sphereList;
   sphereList.type = visualization_msgs::msg::Marker::SPHERE_LIST;

@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 10.03.22.
-//
+/*
+ * TF + joint_states。同一 stamp 的第二次 publish 会被跳过，避免 TF_REPEATED_DATA。
+ * 机身姿态：XYZ Euler → 四元数，作为 world → base 的旋转。
+ */
 
 #include "ocs2_quadruped_interface/QuadrupedTfPublisher.h"
 
@@ -23,6 +24,7 @@ void QuadrupedTfPublisher::launchNode(const rclcpp::Node::SharedPtr& node,
   tfPrefix_ = tfPrefix;
   jointNames_ = std::move(jointNames);
   baseName_ = std::move(baseName);
+  // descriptionName 未使用；机器人外观由其它节点根据 URDF + joint_states 显示。
   tfBroadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(node_);
   jointPublisher_ =
       node_->create_publisher<sensor_msgs::msg::JointState>("joint_states", 1);

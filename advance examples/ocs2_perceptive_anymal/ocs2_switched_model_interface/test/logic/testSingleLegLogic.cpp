@@ -1,6 +1,10 @@
 //
 // Created by rgrandia on 29.04.20.
 //
+// ContactTiming 边界语义（NaN = 在视野外就开始/结束）：
+//   全程着地、全程摆动（空向量）、摆动→着地、着地→摆动
+// 以及 hasStartTime / liftsOffAtLeastOnce 等查询。
+//
 
 #include <gtest/gtest.h>
 

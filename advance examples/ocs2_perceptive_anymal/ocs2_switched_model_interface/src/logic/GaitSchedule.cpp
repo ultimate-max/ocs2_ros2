@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 15.03.20.
 //
+// GaitSchedule 实现。setGaitAtTime 会按 (time - time_) / (1 - phase) 缩短当前周期，
+// 让新步态正好从指定时刻开始。末尾 Gait 不够长时 rolloutGaitScheduleTillTime 会复制一份。
+//
 
 #include "ocs2_switched_model_interface/logic/GaitSchedule.h"
 

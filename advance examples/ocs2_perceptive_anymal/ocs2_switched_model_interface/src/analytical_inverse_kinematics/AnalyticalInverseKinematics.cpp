@@ -3,12 +3,14 @@
 namespace switched_model {
 namespace analytical_inverse_kinematics {
 
+// 解析 IK：目标超出工作空间时先径向缩放到 [minReach, maxReach]，再解 HAA / HFE / KFE。
 void getLimbJointPositionsFromPositionBaseToFootInBaseFrame(Eigen::Vector3d& legJoints,
                                                             const Eigen::Vector3d& positionBaseToFootInBaseFrame,
                                                             const LegInverseKinematicParameters& parameters, size_t limb) {
   Eigen::Vector3d positionHAAToFootInBaseFrame = positionBaseToFootInBaseFrame - parameters.positionBaseToHaaCenterInBaseFrame_;
 
   /// Rescaling target
+  // 球形工作空间裁剪：超出 maxReach 或小于 minReach 时沿径向缩放
   const double reachSquared{positionHAAToFootInBaseFrame.squaredNorm()};
   if (reachSquared > parameters.maxReachSquared_) {
     positionHAAToFootInBaseFrame.array() *= parameters.maxReach_ / std::sqrt(reachSquared);
@@ -28,6 +30,7 @@ void getLimbJointPositionsFromPositionBaseToFootInBaseFrame(Eigen::Vector3d& leg
   }
 
   // HAA
+  // r 是髋到足在 YZ 平面上去掉髋偏置后的有效半径
   const double rSquared{std::max(0.0, positionYzSquared - parameters.positionHipToFootYoffsetSquared_)};
   const double r{std::sqrt(rSquared)};
   const double delta{std::atan2(positionHAAToFootInBaseFrame.y(), -positionHAAToFootInBaseFrame.z())};
@@ -53,14 +56,14 @@ void getLimbJointPositionsFromPositionBaseToFootInBaseFrame(Eigen::Vector3d& leg
   const double theta_prime{std::atan2(positionHAAToFootInBaseFrame[0], r)};
   double qHFE{phi1 - theta_prime};
   if (limb > 1) {
-    qHFE = -phi1 - theta_prime;
+    qHFE = -phi1 - theta_prime;  // 后腿 HFE 零位相反
   }
   legJoints[1] = qHFE;
 
   // KFE
   double qKFE = {phi1 + phi2 - parameters.KFEOffset_};
   if (limb < 2) {
-    qKFE = -qKFE;
+    qKFE = -qKFE;  // 前腿 KFE 再取负，对齐 ANYmal 零位
   }
   legJoints[2] = qKFE;
 }

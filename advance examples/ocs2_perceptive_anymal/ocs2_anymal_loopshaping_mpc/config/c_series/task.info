@@ -1,3 +1,15 @@
+; =============================================================================
+; task.info —— 感知 / loopshaping MPC 的主配置
+;
+; 结构与 ocs2_anymal_mpc 的 task.info 相同，数值针对越障收紧：
+;   gripperForce 为负 → 法向最小接触力
+;   关节限位不再用 1e30，HAA 有明确上下界
+;   摆动多了 referenceExtensionAfterHorizon、swingTrajectoryFromReference
+;   足端位置权重比普通 MPC 更小（30 vs 60），把自由度留给地形
+;
+; 状态约定仍是 24 维系统状态；滤波器维数在 loopshaping.info，不在本文件。
+; =============================================================================
+
 model_settings
 {
   algorithm                     SQP
@@ -14,7 +26,7 @@ model_settings
   muFootPlacement               0.1   ; magnitude scaling
   deltaFootPlacement            0.005  ; [m] distance from constraint boundary where the barrier becomes quadratic.
 
-  muSdf                         2.5
+  muSdf                         2.5          ; 摆动腿相对 SDF 的软约束
   deltaSdf                      0.005
 
   muJointsPosition              0.1
@@ -95,16 +107,17 @@ model_settings
     swingHeight                       0.08
     errorGain                         20.0
     swingTimeScale                    0.15
-    sdfMidswingMargin                 0.04
-    terrainMargin                     0.04
+    sdfMidswingMargin                 0.04    ; 摆动中点相对 SDF 间隙 [m]
+    terrainMargin                     0.04    ; 凸落足域内缩 [m]，给感知地形留边
     previousFootholdFactor            0.2
     previousFootholdDeadzone          0.025
     previousFootholdTimeDeadzone      0.30
-    referenceExtensionAfterHorizon    1.0
-    swingTrajectoryFromReference      0
+    referenceExtensionAfterHorizon    1.0     ; 时域结束后继续生成参考的秒数
+    swingTrajectoryFromReference      0       ; 0=规划器自己摆动，非 0 则跟参考轨迹
   }
 }
 
+; 默认水平面。PerceptiveMpcDemo 会在运行时换成 SegmentedPlanesTerrainModel。
 terrainPlane
 {
   position
@@ -121,6 +134,7 @@ terrainPlane
   }
 }
 
+; 交互式 mpc.launch.py 启动时的默认步态。PerceptiveMpcDemo 会覆盖成 stance+trot。
 defaultModeSequenceTemplate
 {
   modeSequence
@@ -251,7 +265,7 @@ tracking_cost_weights
     base_linear_vel_y       15.0;
     base_linear_vel_z       30.0;
 
-    ; Per leg
+    ; Per leg。足端位置权重比普通 MPC 小，方便在分割平面上选落足点。
     joint_position_HAA       2.0;
     joint_position_HFE       2.0;
     joint_position_KFE       1.0;
@@ -268,4 +282,3 @@ tracking_cost_weights
     contact_force_y        0.001;
     contact_force_z        0.001;
 }
-

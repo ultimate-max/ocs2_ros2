@@ -1,3 +1,8 @@
+/*
+ * 解析 IK：零位量连杆，运行时调用 switched_model::analytical_inverse_kinematics。
+ *
+ * 速度 IK 用 OCS2 Jacobian 下三行（平移）做阻尼最小二乘，damping 加在 J^T J 对角线上。
+ */
 #include "ocs2_anymal_models/QuadrupedInverseKinematics.h"
 
 // Pinocchio
@@ -13,6 +18,7 @@ QuadrupedInverseKinematics::QuadrupedInverseKinematics(const FrameDeclaration& f
   auto data = pinocchioInterface.getData();
   const auto& model = pinocchioInterface.getModel();
 
+  // 零位正运动学给出髋、thigh、shank、foot 的固定连杆向量。
   switched_model::joint_coordinate_t zeroConfiguration(switched_model::joint_coordinate_t::Zero());
   pinocchio::forwardKinematics(model, data, zeroConfiguration);
   pinocchio::updateFramePlacements(model, data);
@@ -48,7 +54,7 @@ switched_model::vector3_t QuadrupedInverseKinematics::getLimbJointPositionsFromP
 switched_model::vector3_t QuadrupedInverseKinematics::getLimbVelocitiesFromFootVelocityRelativeToBaseInBaseFrame(
     size_t footIndex, const switched_model::vector3_t& footVelocityRelativeToBaseInBaseFrame, const joint_jacobian_block_t& jointJacobian,
     switched_model::scalar_t damping) const {
-  // v = J * dq, (bottom 3 rows = translational part)
+  // OCS2 Jacobian 行序为 [angular; linear]，故底部三行是足端平移 Jacobian。
   switched_model::matrix3_t Jtranslational = jointJacobian.block<3, 3>(3, 0);
   switched_model::matrix3_t JTJ = Jtranslational.transpose() * Jtranslational;
   JTJ.diagonal().array() += damping;  // regularize

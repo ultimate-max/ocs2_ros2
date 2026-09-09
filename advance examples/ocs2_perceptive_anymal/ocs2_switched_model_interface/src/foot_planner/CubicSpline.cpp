@@ -1,6 +1,6 @@
-//
-// Created by rgrandia on 13.03.20.
-//
+/*
+ * 一维 Hermite 三次样条。归一化时间 τ∈[0,1]。
+ */
 
 #include "ocs2_switched_model_interface/foot_planner/CubicSpline.h"
 

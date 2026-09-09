@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 06.07.21.
-//
+/*
+ * 增广系统上的 DDP / SQP MPC 工厂。
+ *
+ * 与 QuadrupedMpc.cpp 对应，但 setSynchronizedModules 只放
+ * LoopshapingSynchronizedModule，由它再调用底层四足模块。
+ */
 
 #include "ocs2_quadruped_loopshaping_interface/QuadrupedLoopshapingMpc.h"
 

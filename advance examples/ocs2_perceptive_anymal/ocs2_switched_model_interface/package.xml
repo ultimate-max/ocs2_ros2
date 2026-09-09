@@ -2,7 +2,11 @@
 <package format="2">
     <name>ocs2_switched_model_interface</name>
     <version>0.0.0</version>
-    <description>The ocs2_switched_model_interface package</description>
+    <description>
+      与 URDF 无关的四足 OCP 内核：24 维状态/输入、接触模式 0–15、
+      步态调度、质心+运动学动力学、解析 IK、ROS 消息转换。
+      具体机器人几何由其它包实现 ComModelBase / KinematicsModelBase。
+    </description>
 
     <maintainer email="farbod.farshidian@gmail.com">Farbod Farshidian</maintainer>
     <maintainer email="jcarius@ethz.ch">Jan Carius</maintainer>

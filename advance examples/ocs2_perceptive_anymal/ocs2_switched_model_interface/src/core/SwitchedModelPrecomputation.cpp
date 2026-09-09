@@ -1,6 +1,15 @@
 //
 // Created by rgrandia on 21.09.21.
 //
+// 预计算实现。CppAD 模型名：
+//   <robotName>_Precomputation_intermediateLinearOutputs   输入 48 维 (x,u)
+//   <robotName>_Precomputation_prejumpLinearOutputs        输入 24 维 (x)
+//
+// 中间输出布局：
+//   [ 足端位置 12 | 足端速度 12 | 关节力矩 12 | 碰撞球心 3×N ]
+//
+// 参考输入前 12 维若全零，会用重量补偿力覆盖，避免跟踪一个“零接触力”的站立姿态。
+//
 
 #include "ocs2_switched_model_interface/core/SwitchedModelPrecomputation.h"
 
@@ -133,6 +142,7 @@ namespace switched_model {
         const auto dqJoints = getJointVelocities(uRef);
 
         // If the contact force reference has zero values, overwrite it.
+        // 参考接触力全零时，改成重量均分，否则站立跟踪会把力往 0 拉。
         if (uRef.head<3 * NUM_CONTACT_POINTS>().isZero()) {
             uRef.head<3 * NUM_CONTACT_POINTS>() = weightCompensatingInputs(robotMass_, contactFlags_, eulerAngles).head<
                 3 * NUM_CONTACT_POINTS>();
@@ -193,6 +203,7 @@ namespace switched_model {
         const auto intermediateLinearOutputs = intermediateLinearOutputAdInterface_->getFunctionValue(tapedStateInput);
 
         // Read feet positions, add swing feet as collision bodies
+        // 摆动足当成碰撞球，半径 = 该时刻最小离地间隙
         for (int leg = 0; leg < NUM_CONTACT_POINTS; ++leg) {
             const int indexInOutputs = 3 * leg;
             feetPositionInOriginFrame_[leg] = intermediateLinearOutputs.segment<3>(indexInOutputs);

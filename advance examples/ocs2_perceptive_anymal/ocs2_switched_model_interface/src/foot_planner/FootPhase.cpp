@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 24.04.20.
-//
+/*
+ * 足端相位：支撑钉在凸地形；摆动走 3D 五次样条，可叠加 SDF 间隙。
+ *
+ * 切向约束：把地形系 2D 边旋到世界系，A p_world + b >= 0。
+ * 完整摆动会看离地到着地连线上的高度剖面，障碍凸起最多再抬 maxSwingHeightAdaptation。
+ */
 
 #include "ocs2_switched_model_interface/foot_planner/FootPhase.h"
 
@@ -24,8 +27,8 @@ namespace switched_model {
                 vector2_t start2end = stanceTerrain.boundary[j] - stanceTerrain.boundary[i];
 
                 // Get 2D constraint A_terrain * p_terrain + b - margin >= 0
+                // 边向内法向：把边向量绕 z 转 90°（逆时针边界 → 指向多边形内部）。
                 vector2_t A_terrain{-start2end.y(), start2end.x()};
-                // rotate 90deg around z to get a vector pointing to interior of the polygon
                 A_terrain.normalize(); // make it a unit vector.
                 scalar_t b_terrain = -A_terrain.dot(stanceTerrain.boundary[i]) - margin;
                 // Take offset of one of the points
@@ -87,6 +90,7 @@ namespace switched_model {
                            const TerrainModel *terrainModel)
         : liftOff_(liftOff), touchDown_(touchDown) {
         if (touchDown_.terrainPlane == nullptr) {
+            // 地平线外还没有着地点：只抬腿，目标平面暂用离地平面。
             setHalveSwing(swingProfile, terrainModel);
         } else {
             setFullSwing(swingProfile, terrainModel);
@@ -112,7 +116,7 @@ namespace switched_model {
         std::vector<SwingNode3d> swingPoints = {start};
         const vector3_t swingVector = touchDownPositionInWorld - liftOffPositionInWorld;
         if (swingVector.head<2>().norm() > 0.01) {
-            // Get a unit vector perpendicular to the swing vector and in the plane formed by the World-Z axis and the swing vector.
+            // 摆动平面法向：世界 z 与摆动向量张成的平面里，垂直于摆动向量的那个方向。
             const vector3_t swingTrajectoryNormal = swingVector.cross(vector3_t(0.0, 0.0, 1.0).cross(swingVector)).
                     normalized();
 
@@ -230,7 +234,7 @@ namespace switched_model {
     }
 
     vector3_t SwingPhase::normalDirectionInWorldFrame(scalar_t time) const {
-        // Returns "average" surface normal.
+        // 法向在摆动中段从离地面插值到着地面（25%–75% 用三次平滑）。
         const scalar_t scaling = getScaling(time);
         return ((1.0 - scaling) * surfaceNormalInWorld(*liftOff_.terrainPlane) + scaling * surfaceNormalInWorld(
                     *touchDown_.terrainPlane))

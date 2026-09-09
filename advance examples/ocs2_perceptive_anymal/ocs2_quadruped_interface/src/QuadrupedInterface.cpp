@@ -1,6 +1,15 @@
-//
-// Created by rgrandia on 17.02.20.
-//
+/*
+ * QuadrupedInterface 实现：构造共享对象 + OCP 零件工厂 + 读 task.info。
+ *
+ * 构造时会 clone 运动学/质心模型，并建好：
+ *   GaitSchedule(0, defaultGait)
+ *   SwingTrajectoryPlanner
+ *   PlanarTerrainModel(terrainPlane)   ← 默认一块平面，感知栈稍后可被 TerrainReceiver 换掉
+ *   SwitchedModelModeScheduleManager
+ *   DynamicsParametersSynchronizedModule
+ *
+ * create*() 只 new 对象，不往 problemPtr_ 里 add；装配在 PointfootInterface。
+ */
 
 #include "ocs2_quadruped_interface/QuadrupedInterface.h"
 
@@ -43,6 +52,7 @@ QuadrupedInterface::QuadrupedInterface(const kinematic_model_t& kinematicModel, 
     inverseKinematicModelPtr_.reset(inverseKinematics->clone());
   }
 
+  // 从 t=0 开始按默认步态周期循环，直到 GaitReceiver 换表。
   std::unique_ptr<GaitSchedule> gaitSchedule(new GaitSchedule(0.0, settings_.defaultGait_));
 
   std::unique_ptr<SwingTrajectoryPlanner> swingTrajectoryPlanner(
@@ -50,6 +60,7 @@ QuadrupedInterface::QuadrupedInterface(const kinematic_model_t& kinematicModel, 
 
   std::unique_ptr<TerrainModel> terrainModel(new PlanarTerrainModel(std::move(settings_.terrainPlane_)));
 
+  // 步态表 + 摆动规划 + 地形，同时充当 ReferenceManager。
   // Mode schedule manager
   modeScheduleManagerPtr_ = std::make_shared<SwitchedModelModeScheduleManager>(std::move(gaitSchedule), std::move(swingTrajectoryPlanner),
                                                                                std::move(terrainModel));
@@ -83,6 +94,7 @@ std::unique_ptr<ocs2::StateCost> QuadrupedInterface::createCollisionAvoidanceCos
 }
 
 std::unique_ptr<ocs2::StateInputCost> QuadrupedInterface::createJointLimitsSoftConstraint() const {
+  // 关节位置在状态里：跳过 12 维机身（位姿+速度）后的 12 个 q。
   // Joint position constraints
   std::vector<ocs2::StateInputSoftBoxConstraint::BoxConstraint> stateConstraints;
   stateConstraints.reserve(JOINT_COORDINATE_SIZE);
@@ -96,6 +108,7 @@ std::unique_ptr<ocs2::StateInputCost> QuadrupedInterface::createJointLimitsSoftC
     stateConstraints.push_back(std::move(jointPositionConstraint));
   }
 
+  // 关节速度在输入里：跳过 12 维接触力后的 12 个 q̇。
   // Joint velocity constraints
   std::vector<ocs2::StateInputSoftBoxConstraint::BoxConstraint> inputConstraints;
   inputConstraints.reserve(JOINT_COORDINATE_SIZE);
@@ -152,17 +165,18 @@ QuadrupedInterface::Settings loadQuadrupedSettings(const std::string& pathToConf
   settings.modelSettings_ = loadModelSettings(pathToConfigFile);
   settings.trackingWeights_ = loadWeightsFromFile(pathToConfigFile, "tracking_cost_weights");
 
+  // 24 维初始状态，字段名 initialRobotState。
   // initial state of the switched system
   ocs2::loadData::loadEigenMatrix(pathToConfigFile, "initialRobotState", settings.initialState_);
 
-  // Gait Schedule
+  // Gait Schedule：task.info 里的 defaultModeSequenceTemplate 转成周期 Gait。
   const auto defaultModeSequenceTemplate = loadModeSequenceTemplate(pathToConfigFile, "defaultModeSequenceTemplate", false);
   settings.defaultGait_ = toGait(defaultModeSequenceTemplate);
 
   // Swing trajectory planner
   settings.swingTrajectoryPlannerSettings_ = loadSwingTrajectorySettings(pathToConfigFile);
 
-  // Terrain
+  // Terrain：默认一块平面，感知运行时可由 TerrainReceiver 整表替换。
   settings.terrainPlane_ = loadTerrainPlane(pathToConfigFile, true);
 
   return settings;

@@ -1,6 +1,18 @@
 cmake_minimum_required(VERSION 3.14)
 project(ocs2_anymal_loopshaping_mpc)
 
+# -----------------------------------------------------------------------------
+# 感知 / loopshaping MPC：滤波器增广 + 可选地形 demo。
+#
+# 产物：
+#   库  ocs2_anymal_loopshaping_mpc
+#   节点 mpc_node / dummy_mrt_node / perceptive_demo
+# 依赖：
+#   ocs2_anymal_mpc                         普通 getAnymalInterface
+#   ocs2_quadruped_loopshaping_interface    48 维增广 OCP
+# perceptive_demo 从源码树读 data/*.png，CMake 不 install data/。
+# -----------------------------------------------------------------------------
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -10,6 +22,7 @@ find_package(ament_cmake REQUIRED)
 find_package(ocs2_anymal_mpc REQUIRED)
 find_package(ocs2_quadruped_loopshaping_interface REQUIRED)
 
+# 把普通 QuadrupedInterface 包成 loopshaping 接口。
 add_library(${PROJECT_NAME}
         src/AnymalLoopshapingInterface.cpp
 )
@@ -29,12 +42,15 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         ${ocs2_quadruped_loopshaping_interface_TARGETS}
 )
 
+# 交互式求解。argv[1]=URDF 路径，argv[2]=配置名。
 add_executable(${PROJECT_NAME}_mpc_node src/AnymalLoopshapingMpcNode.cpp)
 target_link_libraries(${PROJECT_NAME}_mpc_node ${PROJECT_NAME})
 
+# loopshaping dummy 仿真（48 维观测）。
 add_executable(${PROJECT_NAME}_dummy_mrt_node src/AnymalLoopshapingDummyMrt.cpp)
 target_link_libraries(${PROJECT_NAME}_dummy_mrt_node ${PROJECT_NAME})
 
+# 过障闭环：PNG → 平面分割 → MPC-MRT。不走上面两个节点。
 add_executable(${PROJECT_NAME}_perceptive_demo src/PerceptiveMpcDemo.cpp)
 target_link_libraries(${PROJECT_NAME}_perceptive_demo ${PROJECT_NAME})
 
@@ -58,6 +74,7 @@ install(TARGETS
         DESTINATION lib/${PROJECT_NAME}
 )
 
+# task.info / loopshaping.info / launch 装到 share。data/*.png 不装，demo 读源码树。
 install(
         DIRECTORY config launch
         DESTINATION share/${PROJECT_NAME}/
@@ -71,6 +88,7 @@ if(BUILD_TESTING)
     ament_lint_auto_find_test_dependencies()
     find_package(ament_cmake_gtest)
 
+    # 增广 OCP 基准、原地 trot / demo_motion 跟踪、权重灵敏度。
     ament_add_gtest(${PROJECT_NAME}_test
             test/testProblemFormulation.cpp
             test/testMotionTracking.cpp

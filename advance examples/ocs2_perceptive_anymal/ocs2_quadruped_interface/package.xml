@@ -2,7 +2,12 @@
 <package format="2">
     <name>ocs2_quadruped_interface</name>
     <version>0.0.0</version>
-    <description>The ocs2_quadruped_interface package</description>
+    <description>
+      四足 OCS2 RobotInterface 与 ROS 接口：点足 OCP 装配、SQP/DDP MPC 工厂、
+      MPC/dummy 节点函数、RViz/TF/地形可视化。不绑定具体机器人名字；
+      ANYmal 由 ocs2_anymal_mpc 的 getAnymalInterface 构造本包的
+      QuadrupedPointfootInterface。本包没有独立可执行文件。
+    </description>
 
     <maintainer email="farbod.farshidian@gmail.com">Farbod Farshidian</maintainer>
     <maintainer email="jcarius@ethz.ch">Jan Carius</maintainer>

@@ -3,6 +3,7 @@
 #include <ocs2_switched_model_interface/core/SwitchedModel.h>
 
 namespace switched_model {
+    // 用当前接触模式把重力均分到着地腿；状态不往前积分。
     ComKinoInitializer::ComKinoInitializer(const com_model_t &comModel,
                                            const SwitchedModelModeScheduleManager &modeScheduleManager)
         : comModelPtr_(comModel.clone()), modeScheduleManagerPtr_(&modeScheduleManager) {
@@ -24,6 +25,7 @@ namespace switched_model {
         const auto contactFlags = modeScheduleManagerPtr_->getContactFlags(time);
 
         // Initial guess
+        // 着地腿均分重力，关节速度保持 0；状态原样作为 nextState
         input = weightCompensatingInputs(*comModelPtr_, contactFlags, getOrientation(basePose));
 
         nextState = state;

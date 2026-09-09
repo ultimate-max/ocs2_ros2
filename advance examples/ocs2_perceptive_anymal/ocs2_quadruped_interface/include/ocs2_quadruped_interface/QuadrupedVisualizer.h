@@ -1,6 +1,16 @@
 //
 // Created by rgrandia on 13.02.19.
 //
+// Dummy MRT 的 RViz 可视化：当前状态、期望轨迹、MPC 优化轨迹。
+//
+// 作为 ocs2::DummyObserver，每次 dummy 更新时：
+//   publishObservation          足端、力、支撑多边形、碰撞球、TF / joint_states
+//   publishDesiredTrajectory    TargetTrajectories（代价跟踪的参考）
+//   publishOptimizedStateTrajectory  求解器吐出的状态轨迹 + 未来落足点
+//
+// 话题都在 /ocs2_anymal/... 下。观察时间间隔小于 1/maxUpdateFrequency 会跳过。
+// 状态只取前 STATE_DIM（24）维，loopshaping dummy 会先把增广状态拆开再进来。
+//
 
 #pragma once
 
@@ -46,6 +56,8 @@ class QuadrupedVisualizer : public ocs2::DummyObserver {
    * @param comModel
    * @param n
    * @param maxUpdateFrequency : maximum publish frequency measured in MPC time.
+   *
+   * jointNames / baseName 交给 QuadrupedTfPublisher 发 TF 和 joint_states。
    */
   QuadrupedVisualizer(const kinematic_model_t& kinematicModel,
                       std::vector<std::string> jointNames, std::string baseName,
@@ -58,6 +70,7 @@ class QuadrupedVisualizer : public ocs2::DummyObserver {
               const ocs2::PrimalSolution& primalSolution,
               const ocs2::CommandData& command) override;
 
+  /** 按时间间隔回放一段观察序列（speed 为播放倍率）。 */
   void publishTrajectory(
       const std::vector<ocs2::SystemObservation>& system_observation_array,
       scalar_t speed = 1.0);

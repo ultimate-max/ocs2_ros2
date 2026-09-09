@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 05.11.20.
-//
+/*
+ * CSV 日志。addLine() 只进内存；析构时写文件。
+ *
+ * 机身姿态写成四元数 wxyz（状态里是 XYZ Euler）。
+ * 接触力从机体系转到世界系，方便和录制 CSV 对照。
+ */
 
 #include "ocs2_quadruped_interface/QuadrupedLogger.h"
 
@@ -106,7 +109,7 @@ void QuadrupedLogger::addLine(const ocs2::SystemObservation& observation, const 
   // Contact state
   const contact_flag_t contactFlags = modeNumber2StanceLeg(observation.mode);
 
-  // Forces
+  // Forces：input 前 12 维是机体系接触力，乘 R 变到世界系写入 CSV。
   joint_coordinate_t forceInputs = input.head<3 * NUM_CONTACT_POINTS>();
   const auto contactForcesInBase = toArray(forceInputs);
   feet_array_t<vector3_t> contactForcesInWorld;

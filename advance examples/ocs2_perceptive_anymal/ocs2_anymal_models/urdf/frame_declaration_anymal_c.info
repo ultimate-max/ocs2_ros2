@@ -1,5 +1,24 @@
+; =============================================================================
+; frame_declaration_anymal_c.info —— URDF 名字对照表（Boost INFO，分号后是注释）
+;
+; 告诉 Pinocchio：哪个 link 是机身，哪条腿的髋 / 膝 / 足端叫什么。
+; switched-model 的足序写死为 LF, RF, LH, RH，每腿关节写死为 HAA, HFE, KFE。
+; 本文件的 left_front / right_front / left_hind / right_hind 必须按这个顺序填。
+;
+; 字段：
+;   root              机身 frame 名
+;   <leg>.root        髋部参考 frame（通常是 HAA 关节 frame）
+;   <leg>.tip         足端 frame，接触点
+;   <leg>.joints      从髋到膝 3 个关节名，解析 IK 要求长度恰好为 3
+;   collisions        近似碰撞球：挂在 KFE 上，半径 0.08 m，
+;                     offset 在该 frame 下沿 x 偏 -0.055 m
+;
+; 改 URDF 关节名时，这里和 MPC 包里的 frame_declaration.info 要一起改。
+; =============================================================================
+
 root    base
 
+; 左前腿：髋外展 HAA → 髋屈曲 HFE → 膝关节 KFE，足端 LF_FOOT。
 left_front {
     root    LF_HAA
     tip     LF_FOOT
@@ -40,6 +59,7 @@ right_hind {
     }
 }
 
+; 四个膝关节上的碰撞球。collisionOffsets 第 i 行对应第 i 个球。
 collisions {
     collisionSpheres {
         [0] "LF_KFE, 0.08"

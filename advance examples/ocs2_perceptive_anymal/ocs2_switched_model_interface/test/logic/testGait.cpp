@@ -1,6 +1,14 @@
 //
 // Created by rgrandia on 15.03.20.
 //
+// Gait 约定：
+//   duration > 0
+//   eventPhases 全部落在 (0, 1) 且升序
+//   modeSequence 比 eventPhases 多一个
+//   合法相位是 [0, 1)，1.0 非法；wrapPhase(1.0) == 0.0
+//
+// 还检查按相位取模式（左闭右开）以及 timeLeftInMode / timeLeftInGait。
+//
 
 #include <gtest/gtest.h>
 

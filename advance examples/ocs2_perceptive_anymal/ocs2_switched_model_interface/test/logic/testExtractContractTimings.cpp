@@ -1,6 +1,12 @@
 //
 // Created by rgrandia on 17.03.20.
 //
+// extractContactTimings：eventTimes + 每相位接触标志 → {start, end}。
+//
+// 覆盖：单相、相邻同状态合并、一次开关、多次开关（开头着地 / 开头摆动）。
+// 边界着地用 NaN；全程摆动得到空向量。
+// eventTimes.size() + 1 必须等于 contactFlags.size()。
+//
 
 #include <gtest/gtest.h>
 

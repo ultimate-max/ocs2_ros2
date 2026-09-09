@@ -1,3 +1,14 @@
+; motions.info —— 离线动作清单，给 motion_command_node 用。
+;
+; dt：重采样最小间隔（秒）。接触模式没变、且与上一个保留点间隔小于 dt 的
+;     CSV 行会被丢掉。设得太小轨迹很密，MPC 负担大；太大动作会失真。
+; motionList：动作名。对应文件必须是
+;     share/ocs2_anymal_commands/config/motions/<name>.txt
+;     即源码里的 config/motions/<name>.txt
+;
+; CSV 必须是关节空间格式（readMotion 那套表头），第一行列名不能改。
+; 终端输入这些名字即可回放；输入 list 会打印本清单。
+
 dt      0.05;
 
 motionList

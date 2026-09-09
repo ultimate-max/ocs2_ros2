@@ -1,8 +1,19 @@
 /*
- * DummyMRT.cpp
+ * AnymalDummyMRT.cpp
  *
  *  Created on: Apr 10, 2018
  *      Author: farbod
+ *
+ * dummy_mrt —— 没有真机器人时的可视化仿真。
+ *
+ * 和 mpc_node 读同一份 URDF / 配置。quadrupedDummyNode 会：
+ *   订阅 MPC 策略，用 rollout 把状态往前积分，再把关节 / 足端画到 RViz。
+ *
+ * 频率来自 task.info 的 mpc{}：
+ *   mpcDesiredFrequency  MPC 期望 Hz（演示里 20）
+ *   mrtDesiredFrequency  dummy 前向积分 Hz（演示里 400）
+ *
+ * 本节点不求解最优控制。键盘命令由 gait / target / motion 三个节点发过来。
  */
 
 #include <ocs2_mpc/MPC_Settings.h>

@@ -1,3 +1,18 @@
+"""
+visualize.launch.py —— 只在 RViz 里看 URDF，不跑 MPC。
+
+拉起三个节点：
+  robot_state_publisher      发布 TF / robot_description
+  joint_state_publisher_gui  用滑条改 12 个关节角
+  rviz2                      加载 config/visualize_urdf.rviz
+
+参数 robot_name：
+  anymal_c  默认。URDF 来自 ocs2_robotic_assets
+  camel     本包 urdf/anymal_camel_rsl.urdf（README 建议先不要用）
+
+这和 mpc.launch.py 无关：这里没有求解器，也没有 dummy MRT。
+"""
+
 import xacro
 from launch import LaunchDescription, LaunchContext
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
@@ -25,6 +40,7 @@ def launch_setup(context, *args, **kwargs):
     robot_description = xacro.process_file(urdf_file).toxml()
 
     return [
+        # 把 URDF 变成 TF。Jazzy 起必须走 robot_description 参数，不能再把路径当 argv。
         Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
@@ -38,6 +54,7 @@ def launch_setup(context, *args, **kwargs):
                 },
             ],
         ),
+        # GUI 滑条发布 /joint_states，用来检查各关节转动方向和零位。
         Node(
             package='joint_state_publisher_gui',
             executable='joint_state_publisher_gui',

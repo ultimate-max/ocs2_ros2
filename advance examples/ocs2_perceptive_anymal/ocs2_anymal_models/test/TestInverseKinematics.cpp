@@ -1,3 +1,11 @@
+//
+// TestInverseKinematics.cpp
+//
+// 解析 IK 往返：正运动学足端位置 → IK 关节角，应回到原角。
+// 还覆盖工作空间外目标、靠近髋的奇异附近、以及阻尼速度 IK。
+// 用 Camel URDF + frame_declaration_anymal_c.info。
+//
+
 #include <gtest/gtest.h>
 
 #include <ocs2_pinocchio_interface/urdf.h>

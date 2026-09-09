@@ -1,6 +1,18 @@
 cmake_minimum_required(VERSION 3.14)
 project(ocs2_anymal_models)
 
+# -----------------------------------------------------------------------------
+# ANYmal 刚体模型层：URDF → Pinocchio 运动学 / 质心惯量 / 解析 IK。
+#
+# 产物：
+#   库  ocs2_anymal_models
+#   无 MPC 节点。visualize.launch.py 只开 RViz 看 URDF。
+# 依赖：
+#   ocs2_switched_model_interface  状态约定、Kinematics/Com 基类
+#   ocs2_pinocchio_interface       URDF → Pinocchio
+# configure_file 会把源码路径写进 include/.../package_path.h，测试用它找 URDF。
+# -----------------------------------------------------------------------------
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -10,11 +22,13 @@ find_package(ament_cmake REQUIRED)
 find_package(ocs2_switched_model_interface REQUIRED)
 find_package(ocs2_pinocchio_interface REQUIRED)
 
+# 运行时把源码根路径写进 package_path.h，测试和 getUrdfPath() 用它找 URDF。
 configure_file(
         "${PROJECT_SOURCE_DIR}/include/${PROJECT_NAME}/package_path.h.in"
         "${PROJECT_SOURCE_DIR}/include/${PROJECT_NAME}/package_path.h" @ONLY
 )
 
+# 核心库：frame 声明、关节重排、正运动学、COM、解析 IK。
 add_library(${PROJECT_NAME}
         src/AnymalModels.cpp
         src/FrameDeclaration.cpp
@@ -52,6 +66,7 @@ install(
         DESTINATION include/${PROJECT_NAME}
 )
 
+# visualize.launch.py、RViz 配置、URDF 和 frame_declaration 装到 share。
 install(
         DIRECTORY config launch urdf
         DESTINATION share/${PROJECT_NAME}/
@@ -65,9 +80,12 @@ if(BUILD_TESTING)
     ament_lint_auto_find_test_dependencies()
     find_package(ament_cmake_gtest)
 
+    # 对称惯量求解（不依赖 URDF）。
     ament_add_gtest(${PROJECT_NAME}_switched_model_test test/TestDynamicsHelpers.cpp)
     target_link_libraries(${PROJECT_NAME}_switched_model_test ${PROJECT_NAME})
 
+    # Pinocchio 实现 vs RobCoGen 对照，以及 frame / IK 单元测试。
+    # 不要把 test/camel/generated/ 加进来。
     ament_add_gtest(TestQuadrupedPinocchio
             test/camel/AnymalCamelCom.cpp
             test/camel/AnymalCamelKinematics.cpp

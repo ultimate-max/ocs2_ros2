@@ -1,12 +1,21 @@
 //
 // Created by rgrandia on 21.01.21.
 //
+// 一维五次样条，以及用多段五次样条拼出的摆动高度曲线 QuinticSwing。
+//
+// QuinticSpline：y = c5 τ^5 + ... + c0，τ=(t-t0)/dt。
+// QuinticSwing：至少 2 段（至少 3 个节点）。边界条件：
+//   起点/终点：位置、速度给定，加速度=0
+//   中间点：位置、速度给定且连续，加速度和 jerk 连续
+// 系数用稀疏线性系统一次解出。
+//
 
 #pragma once
 
 #include "ocs2_switched_model_interface/core/SwitchedModel.h"
 
 namespace switched_model {
+    /** 一维摆动节点：时刻、位置、速度。 */
     struct SwingNode {
         scalar_t time;
         scalar_t position;
@@ -14,6 +23,7 @@ namespace switched_model {
     };
 
     /**
+     * 单段五次多项式。
      * Implements a quintic polynomial:
      *  y = c_5 * tau^5 + ... + c_1 * tau + c_0,
      *  where tau = (t - t0) / dt
@@ -62,6 +72,8 @@ namespace switched_model {
     };
 
     /**
+     * 多段五次摆动：穿过给定节点，端点加速度为 0，中间加速度/jerk 连续。
+     *
      * Implements a swing trajectory based on (at least 2) quintic splines
      * The trajectory is made with the following conditions
      *  start:

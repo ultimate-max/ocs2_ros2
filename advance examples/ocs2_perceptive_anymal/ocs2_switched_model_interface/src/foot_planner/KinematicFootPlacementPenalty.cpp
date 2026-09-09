@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 17.02.22.
-//
+/*
+ * 落足运动学惩罚：过伸长度² + 内收距离²，再乘权重。
+ * 内收方向 = 重力 × 髋 x 轴（髋系），只惩罚身体内侧那一半。
+ */
 
 #include "ocs2_switched_model_interface/foot_planner/KinematicFootPlacementPenalty.h"
 

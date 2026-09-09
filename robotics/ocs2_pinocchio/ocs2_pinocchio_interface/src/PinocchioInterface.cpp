@@ -26,6 +26,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
+// double PinocchioInterface、到 CppAD 标量的模型转换及模型结构调试输出。
 #include <iomanip>
 
 #include <ocs2_pinocchio_interface/PinocchioInterface.h>
@@ -37,9 +38,10 @@ namespace ocs2
     template <>
     PinocchioInterfaceCppAd PinocchioInterface::toCppAd() const
     {
+        // 仅转换模型常量；Data 由新接口按 ad_scalar 类型重新分配。
         auto cppAdModel = getModel().cast<ad_scalar_t>();
 
-        // TODO (rgrandia) : remove after bug fix. The cast function forgets to copy this member.
+        // Pinocchio cast() 未复制 supports，手工补齐以保留模型支撑几何信息。
         cppAdModel.supports = getModel().supports;
 
         return PinocchioInterfaceCppAd(cppAdModel);
@@ -50,6 +52,7 @@ namespace ocs2
 
     std::ostream& operator<<(std::ostream& os, const PinocchioInterface& p)
     {
+        // 诊断 URDF 命名/Frame ID；不会执行运动学或修改 model/data。
         const auto& model = p.getModel();
         os << "model.nv = " << model.nv << '\n';
         os << "model.nq = " << model.nq << '\n';

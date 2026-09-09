@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 18.09.19.
 //
+// RobCoGen Camel 正运动学实现：按足下标选 generated/transforms.h 和 jacobians.h。
+// 返回量在机体系。碰撞球半径 0.08 m，与 frame_declaration 一致。
+//
 
 #include "AnymalCamelKinematics.h"
 

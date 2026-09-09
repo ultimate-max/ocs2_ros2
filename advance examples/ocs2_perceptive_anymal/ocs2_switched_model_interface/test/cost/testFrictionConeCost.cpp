@@ -1,5 +1,11 @@
 //
-// Created by rgrandia on 27.06.20.
+// testFrictionConeCost.cpp
+//
+// 验证摩擦锥软约束 FrictionConeCost（四足全支撑）：
+//   - getValue 与二次近似的 f 一致
+//   - Hessian dfdxx、dfduu 半正定（惩罚复合后）
+//   - 随机扰动下二次模型贴近有限差分
+// 接触力在机体系，表面法向随机单位向量（origin 系）。
 //
 
 #include <gtest/gtest.h>

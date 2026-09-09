@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 05.07.21.
-//
+/*
+ * 支撑腿切向无滑移：Tangent(n) * v_foot_origin = 0，2 维。
+ * 着地才激活；法向由 FootNormalConstraint 单独处理。
+ */
 
 #include "ocs2_switched_model_interface/constraint/EndEffectorVelocityConstraint.h"
 
@@ -19,6 +20,7 @@ namespace switched_model {
     };
 
     bool EndEffectorVelocityConstraint::isActive(scalar_t time) const {
+        // 仅支撑相：摆动腿需要切向速度来迈步。
         return modeScheduleManager_->getContactFlags(time)[legNumber_];
     }
 
@@ -29,6 +31,7 @@ namespace switched_model {
     vector_t EndEffectorVelocityConstraint::getValue(scalar_t time, const vector_t &state, const vector_t &input,
                                                      const ocs2::PreComputation &preComp) const {
         const auto &switchedModelPreComp = ocs2::cast<SwitchedModelPreComputation>(preComp);
+        // 2×3 切向基 × 世界/origin 系足端速度。
         const auto tangentBasis = tangentialBasisFromSurfaceNormal(
             switchedModelPreComp.getSurfaceNormalInOriginFrame(legNumber_));
 

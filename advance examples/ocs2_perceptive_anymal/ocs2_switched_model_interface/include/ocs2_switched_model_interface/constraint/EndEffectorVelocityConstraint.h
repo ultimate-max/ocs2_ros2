@@ -1,3 +1,14 @@
+//
+// 支撑腿无滑移：足端相对世界的切向速度必须为 0。
+//
+// 2 维等式（切平面的两个基）：
+//   Tangent(n) * v_foot_world = 0
+// Tangent(n) 是 2×3，由地形法向构造，见 TerrainPlane::tangentialBasisFromSurfaceNormal。
+//
+// 足端速度取 precomputation 的 origin 系值。只在该腿接触时激活；
+// 法向速度/高度由 FootNormalConstraint 管，这里不管。
+//
+
 #pragma once
 
 #include <ocs2_core/constraint/StateInputConstraint.h>
@@ -7,6 +18,8 @@
 namespace switched_model {
 
 /**
+ * 支撑相末端切向速度硬约束。2 维等式，摆动相不激活。
+ *
  * Implements the constraint that the velocity of the foot w.r.t. the world, that is tangent to the surface normal,
  * must be zero for a foot in contact:
  *

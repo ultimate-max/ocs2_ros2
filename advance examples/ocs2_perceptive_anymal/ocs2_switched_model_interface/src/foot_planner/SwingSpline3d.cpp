@@ -1,6 +1,6 @@
-//
-// Created by rgrandia on 03.08.21.
-//
+/*
+ * 三维摆动：把节点拆成 x/y/z 三条 QuinticSwing。
+ */
 
 #include "ocs2_switched_model_interface/foot_planner/SwingSpline3d.h"
 

@@ -1,5 +1,15 @@
 //
-// Created by rgrandia on 27.06.20.
+// testFootplacementCost.cpp
+//
+// 文件名带 Cost，实际测的是切向约束矩阵生成：
+//   tangentialConstraintsFromConvexTerrain(ConvexTerrain) → A p + b >= 0
+//
+// 不变量：
+//   - 空边界 → 0 条约束
+//   - N 边形 → N 行
+//   - 平面原点在多边形内，h 的每个分量 > 0
+//   - 沿半径 0.99 处的点仍在内部
+// 这是落足软约束的几何前置条件，不实例化 FootPlacementCost。
 //
 
 #include <gtest/gtest.h>

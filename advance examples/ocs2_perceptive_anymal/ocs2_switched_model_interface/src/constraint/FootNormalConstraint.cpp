@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 29.04.20.
-//
+/*
+ * 足端法向混合约束。位置/速度/法向一律 origin 系。
+ *
+ * n' v + kp n' p = n' (v_ff + kp p_des)
+ * 参考 p_des、v_ff 来自 MotionReference（摆动规划器写出的足端轨迹）。
+ */
 
 #include "ocs2_switched_model_interface/constraint/FootNormalConstraint.h"
 
@@ -10,6 +13,7 @@ namespace switched_model {
     namespace {
         /**
          * Linear constraint A_p * p_world + A_v * v_world + b = 0
+         * 全部在 origin/世界系。
          */
         struct FootNormalConstraintMatrix {
             EIGEN_MAKE_ALIGNED_OPERATOR_NEW

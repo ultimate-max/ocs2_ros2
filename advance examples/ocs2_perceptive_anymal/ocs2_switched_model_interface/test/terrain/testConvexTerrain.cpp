@@ -1,5 +1,10 @@
 //
-// Created by rgrandia on 29.04.20.
+// testConvexTerrain.cpp
+//
+// 验证凸落足域投影：
+//   - 2D：内部距离平方为负、外部为正、边上为 0
+//   - 正方形内部点到边界的距离等于到最近边的距离
+//   - 3D：投影点落在多边形内且地形系 z=0
 //
 
 #include <gtest/gtest.h>

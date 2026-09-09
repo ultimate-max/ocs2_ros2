@@ -27,6 +27,11 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 
+//
+// 模板读写：gait.info 里的名字 → 0–15；switchingTimes 两端变成 Gait.duration，
+// 中间时刻归一化成 eventPhases ∈ (0,1)。
+//
+
 #include "ocs2_switched_model_interface/logic/ModeSequenceTemplate.h"
 
 #include <ocs2_core/misc/Display.h>
@@ -96,6 +101,7 @@ namespace switched_model {
         Gait gait;
         gait.duration = endTime - startTime;
         // Events: from time -> phase
+        // 丢掉两端 0 和 T，中间时刻 / duration 得到 (0,1) 上的切换点
         gait.eventPhases.reserve(ModeSequenceTemplate.switchingTimes.size());
         std::for_each(
             ModeSequenceTemplate.switchingTimes.begin() + 1,

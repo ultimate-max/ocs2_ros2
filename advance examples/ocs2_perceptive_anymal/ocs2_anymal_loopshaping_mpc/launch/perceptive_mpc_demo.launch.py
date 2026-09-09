@@ -1,3 +1,23 @@
+"""
+perceptive_mpc_demo.launch.py —— 感知 MPC 过障演示。
+
+只拉起：
+  robot_state_publisher
+  rviz2（config/rviz/demo_config.rviz）
+  ocs2_anymal_loopshaping_mpc_perceptive_demo
+
+没有 gait / target / motion 命令窗口。地形和前向距离在 launch 参数里给死，
+节点内部自己跑平面分割、外推参考、闭环 MPC。
+
+关键参数：
+  terrain_name      data/ 下的 PNG，默认 step.png
+  terrain_scale     高程缩放，默认 0.35
+  forward_distance  要走的前方距离 [m]，默认 3.0
+  forward_velocity  在 Node 参数里写死 0.5 m/s
+  adaptReferenceToTerrain  True：机身参考贴地形
+  perception_parameter_file  凸平面分割 yaml
+"""
+
 import xacro
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -57,6 +77,7 @@ def generate_launch_description():
             output='screen',
             arguments=["-d", rviz_config_file]
         ),
+        # 单进程过障：读 PNG、分割平面、闭环 MPC、再循环发布可视化。
         Node(
             package='ocs2_anymal_loopshaping_mpc',
             executable='ocs2_anymal_loopshaping_mpc_perceptive_demo',

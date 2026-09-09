@@ -3,6 +3,25 @@
  *
  *  Created on: Nov 16, 2017
  *      Author: farbod
+ *
+ * 四足接触模式：一个 0–15 的整数，对应四条腿的着地组合。
+ *
+ * 每条腿占 1 bit，布局（高位在左）：
+ *
+ *   mode = LF*8 + RF*4 + LH*2 + RH*1
+ *        = stanceLegs[0]*8 + stanceLegs[1]*4 + stanceLegs[2]*2 + stanceLegs[3]*1
+ *
+ *   bit3  bit2  bit1  bit0
+ *    LF    RF    LH    RH
+ *
+ * 常用值：
+ *   FLY    =  0   四脚腾空
+ *   RF_LH  =  6   对角（右前 + 左后），trot 的一组支撑
+ *   LF_RH  =  9   对角（左前 + 右后），trot 的另一组支撑
+ *   STANCE = 15   四足全着地
+ *
+ * gait.info 里写的是名字（"STANCE"、"LF_RH"），CSV 里写的是 0/1 接触标志。
+ * 本文件负责 整数 ↔ contact_flag_t ↔ 字符串 三种表示互转。
  */
 
 #pragma once
@@ -13,6 +32,7 @@
 #include "ocs2_switched_model_interface/core/SwitchedModel.h"
 
 namespace switched_model {
+    /** 16 种接触模式。名字里列出的是着地的腿。 */
     enum ModeNumber {
         // {LF, RF, LH, RH}
         FLY = 0,
@@ -33,6 +53,7 @@ namespace switched_model {
         STANCE = 15,
     };
 
+    /** 模式号 → 四条腿的着地标志 {LF, RF, LH, RH}。越界 mode 不改 stanceLegs（保持默认）。 */
     inline contact_flag_t modeNumber2StanceLeg(const size_t &modeNumber) {
         contact_flag_t stanceLegs; // {LF, RF, LH, RH}
 
@@ -91,12 +112,18 @@ namespace switched_model {
         return stanceLegs;
     }
 
+    /**
+     * 着地标志 → 模式号。bit 布局：
+     *   RH = 1, LH = 2, RF = 4, LF = 8
+     * 例如 {true, false, false, true} → LF_RH = 9。
+     */
     inline size_t stanceLeg2ModeNumber(const contact_flag_t &stanceLegs) {
         return static_cast<size_t>(stanceLegs[3]) + 2 * static_cast<size_t>(stanceLegs[2]) + 4 * static_cast<size_t>(
                    stanceLegs[1]) +
                8 * static_cast<size_t>(stanceLegs[0]);
     }
 
+    /** 模式号 → 名字，供 gait.info / 日志使用。未知编号得到空字符串。 */
     inline std::string modeNumber2String(const size_t &modeNumber) {
         // build the map from mode number to name
         std::map<size_t, std::string> modeToName;
@@ -120,6 +147,7 @@ namespace switched_model {
         return modeToName[modeNumber];
     }
 
+    /** 名字 → 模式号。未知名字得到 0（FLY），调用方应保证名字合法。 */
     inline size_t string2ModeNumber(const std::string &modeString) {
         // build the map from name to mode number
         std::map<std::string, size_t> nameToMode;

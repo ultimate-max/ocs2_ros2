@@ -1,6 +1,15 @@
 //
 // Created by rgrandia on 06.07.21.
 //
+// 从 QuadrupedInterface 构造 MPC 求解器，不启动 ROS。
+//
+//   getDdpMpc  → GaussNewtonDDP_MPC（需要 rollout）
+//   getSqpMpc  → SqpMpc
+//
+// 两者都会把 ReferenceManager 和 SolverSynchronizedModule 接到求解器上。
+// 真正订阅 observation、发布策略的是 QuadrupedMpcNode。
+// 算法选择在 ANYmal 的可执行文件里按 modelSettings.algorithm_ 分支。
+//
 
 #pragma once
 

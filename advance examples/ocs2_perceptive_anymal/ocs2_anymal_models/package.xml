@@ -2,7 +2,11 @@
 <package format="2">
     <name>ocs2_anymal_models</name>
     <version>0.0.1</version>
-    <description>The ocs2_anymal_models package</description>
+    <description>
+      ANYmal 刚体模型层：用 FrameDeclaration 把 URDF 里的 base / 各腿 HAA-HFE-KFE /
+      足端对上 switched-model 的 12 维关节向量，并提供 Pinocchio 正运动学、
+      质心惯量和解析 IK。不求解 MPC。可用 visualize.launch.py 在 RViz 里看 URDF。
+    </description>
 
     <maintainer email="farbod.farshidian@gmail.com">Farbod Farshidian</maintainer>
     <maintainer email="jcarius@ethz.ch">Jan Carius</maintainer>

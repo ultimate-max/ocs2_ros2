@@ -1,6 +1,8 @@
 //
 // Created by rgrandia on 04.06.21.
 //
+// 6 维参数向量 ↔ 结构体。前 3 维世界系外力，后 3 维机体系外力矩。
+//
 
 #include "ocs2_switched_model_interface/dynamics/ComKinoDynamicsParameters.h"
 

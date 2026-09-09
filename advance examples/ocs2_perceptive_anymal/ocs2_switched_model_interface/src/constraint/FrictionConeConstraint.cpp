@@ -1,6 +1,10 @@
-//
-// Created by rgrandia on 06.08.20.
-//
+/*
+ * 摩擦锥 h(F_terrain) 及其对地形系力 / 机体系力 / Euler 的导数。
+ *
+ * 局部 Hessian 在切向块上再减去 hessianDiagonalShift，法向对角也减同样的量，
+ * 保证二次模型负定（对不等式 h>=0 的 SQP 更稳）。
+ * 链到机体系时：dF/deuler = t_R_w * (旋转对 Euler 的雅可比)，dF/du = t_R_w * w_R_b。
+ */
 
 #include <ocs2_switched_model_interface/constraint/FrictionConeConstraint.h>
 
@@ -8,6 +12,7 @@
 
 
 namespace switched_model::friction_cone {
+    // h = μ(Fz + gripper) - ||F_xy||_reg。forces 必须已经在地形系。
     scalar_t frictionConeConstraint(const Config &config, const vector3_t &forcesInTerrainFrame) {
         const auto &localForces = forcesInTerrainFrame;
 
@@ -18,6 +23,7 @@ namespace switched_model::friction_cone {
         return config.frictionCoefficient * (localForces.z() + config.gripperForce) - F_tangent_norm;
     }
 
+    // dh/dF 和 d²h/dF²。切向二阶项来自 ||F_xy||_reg 的 Hessian，再加对角偏移。
     ConeLocalDerivatives frictionConeLocalDerivatives(const Config &config, const vector3_t &forcesInTerrainFrame) {
         const auto &localForces = forcesInTerrainFrame;
 
@@ -55,7 +61,7 @@ namespace switched_model::friction_cone {
                                             const vector3_t &forcesInBodyFrame) {
         const auto coneLocalDerivatives = frictionConeLocalDerivatives(config, forcesInTerrainFrame);
 
-        // Local to body Derivatives
+        // 地形系力对姿态、对机体系力：F_t = t_R_w * w_R_b(euler) * F_b
         matrix3_t dF_deuler = t_R_w * rotationBaseToOriginJacobian(eulerXYZ, forcesInBodyFrame);
         matrix3_t dF_du = t_R_w * w_R_b;
 

@@ -1,6 +1,14 @@
 //
 // Created by rgrandia on 14.07.20.
 //
+// Rotations.h 的数值对照。每组 1000 个随机欧拉角 / 向量：
+//   rotationMatrix     手写 Rx*Ry*Rz 对照生成的 o_R_b
+//   rotateVector       直接旋向量对照矩阵乘法（双向）
+//   rotationDerivative 解析雅可比对照 CppAD
+//   eulerRates         直接算 ėuler 对照 M(euler)*ω
+//
+// 欧拉角是 XYZ 内旋，单位 rad。奇异姿态（俯仰 ±90°）未单独覆盖。
+//
 
 #include <gtest/gtest.h>
 

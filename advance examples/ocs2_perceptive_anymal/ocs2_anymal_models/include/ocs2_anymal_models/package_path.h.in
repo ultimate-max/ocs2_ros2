@@ -34,7 +34,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace anymal {
 
-/** Gets the path to the package source directory. */
+/**
+ * 本包源码目录的绝对路径（CMake configure_file 把 @PROJECT_SOURCE_DIR@ 填进来）。
+ * 测试读 urdf/frame_declaration_anymal_c.info 和工厂找默认 URDF 时用。
+ * 注意：这是源码树路径，不是 install/share。
+ */
 inline std::string getPath() {
   return "@PROJECT_SOURCE_DIR@";
 }

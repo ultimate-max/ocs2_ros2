@@ -3,6 +3,7 @@
 namespace switched_model {
 namespace analytical_inverse_kinematics {
 
+// 由零位连杆推出 HAA 中心、髋偏置、工作空间半径、三角形边长 a1/a2。
 LegInverseKinematicParameters::LegInverseKinematicParameters(const Eigen::Vector3d& positionBaseToHipInBaseFrame,
                                                              const Eigen::Vector3d& positionHipToThighInBaseFrame,
                                                              const Eigen::Vector3d& positionThighToShankInBaseFrame,

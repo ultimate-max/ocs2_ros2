@@ -1,6 +1,19 @@
+# 把 TargetTrajectories 和同一时间轴上的步态一次交给控制器。
+#
+# 命令层 MotionCommandController 是客户端，服务名为
+#   <controllerName>/trajectory_request
+# Dummy / 本地 MRT 仿真没有这个服务，改走两条话题
+#   <robot>_mpc_target  +  <robot>_mpc_gait_schedule
+#
+# 为什么捆在一起：关节/机身采样必须和支撑/摆动切换共用时间轴。
+# 拆成两次 RPC 可能一对一错，接触力约束会对着错误的落足时刻。
+#
+# 请求里的 gait_sequence 没有 start_time：控制器自己把轨迹插入当前 MPC。
+# 命令层会在动作末尾再接 1 秒 STANCE（mode=15），避免周期结束后接触未定义。
+#
 # Trajectory request service
 
-ocs2_msgs/MpcTargetTrajectories trajectory        # The trajectory to track
-GaitSequence gait_sequence                          # The gait
+ocs2_msgs/MpcTargetTrajectories trajectory        # 期望时间 / 状态 / 输入采样
+GaitSequence gait_sequence                          # 同一时间轴上的接触节奏
 ---
-bool success                                        # 1 if successful 0 if trajectory couldn't be started.
+bool success                                        # 控制器是否接受并开始跟踪

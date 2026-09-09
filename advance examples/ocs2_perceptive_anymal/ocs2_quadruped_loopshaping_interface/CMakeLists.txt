@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.14)
 project(ocs2_quadruped_loopshaping_interface)
 
+# -----------------------------------------------------------------------------
+# 四足 loopshaping 接口：在 ocs2_quadruped_interface 外包线性滤波器。
+#
+# 产物：库 ocs2_quadruped_loopshaping_interface
+#   增广 RobotInterface、SQP/DDP 工厂、MPC/dummy ROS 节点函数。
+# 调用方：ocs2_anymal_loopshaping_mpc
+# 依赖：ocs2_quadruped_interface（可视化、地形、点足 OCP 都复用那边）
+# -----------------------------------------------------------------------------
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()

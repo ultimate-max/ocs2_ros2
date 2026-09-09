@@ -1,3 +1,22 @@
+"""
+mpc.launch.py —— 普通 MPC 的完整演示：求解 + dummy 仿真 + 三个命令终端。
+
+同时拉起：
+  visualization.launch.py     ocs2_quadruped_interface 的 RViz
+  robot_state_publisher       发布 URDF TF
+  ocs2_anymal_mpc_mpc_node    求解
+  ocs2_anymal_mpc_dummy_mrt_node  前向积分可视化
+  gait_command_node / target_command_node / motion_command_node
+
+prefix 默认 xterm -e，因为三个 command 节点都要从 stdin 读键盘。
+可用环境变量 OCS2_TERMINAL_PREFIX 覆盖，例如 gnome-terminal --。
+
+参数：
+  description_name  URDF 路径，同时作为 C++ 节点 argv[1]
+  config_name       配置子目录名，例如 c_series
+  target_command    target_command_node 的 task.info / targetCommand.info 路径
+"""
+
 import os
 
 import xacro
@@ -68,6 +87,7 @@ def generate_launch_description():
             }.items()
         ),
         OpaqueFunction(function=_robot_state_publisher_node),
+        # 求解器。argv = URDF 路径 + 配置名（c_series）。
         Node(
             package='ocs2_anymal_mpc',
             executable='ocs2_anymal_mpc_mpc_node',
@@ -75,6 +95,7 @@ def generate_launch_description():
             arguments=[LaunchConfiguration('description_name'), LaunchConfiguration('config_name')],
             output='screen'
         ),
+        # dummy 仿真，独占终端方便看 rollout 日志。
         Node(
             package='ocs2_anymal_mpc',
             executable='ocs2_anymal_mpc_dummy_mrt_node',
@@ -83,6 +104,7 @@ def generate_launch_description():
             arguments=[LaunchConfiguration('description_name'), LaunchConfiguration('config_name')],
             output='screen'
         ),
+        # 键盘选步态 → anymal_mpc_mode_schedule。
         Node(
             package='ocs2_anymal_commands',
             executable='gait_command_node',
@@ -90,6 +112,7 @@ def generate_launch_description():
             prefix=prefix,
             output='screen'
         ),
+        # 键盘 6 维相对位姿。arguments 是 targetCommand.info。
         Node(
             package='ocs2_anymal_commands',
             executable='target_command_node',
@@ -98,6 +121,7 @@ def generate_launch_description():
             arguments=[LaunchConfiguration('target_command')],
             output='screen'
         ),
+        # 离线动作回放。'dummy' 表示发话题给本地 dummy MRT，不走控制器服务。
         Node(
             package='ocs2_anymal_commands',
             executable='motion_command_node',

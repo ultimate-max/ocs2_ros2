@@ -1,6 +1,6 @@
-//
-// Created by rgrandia on 13.03.20.
-//
+/*
+ * 两段三次样条 CPG：midTime 之前走左段，之后走右段。
+ */
 
 #include "ocs2_switched_model_interface/foot_planner/SplineCpg.h"
 

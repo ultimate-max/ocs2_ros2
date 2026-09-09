@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 24.06.20.
-//
+/*
+ * 订阅平面分割结果，在 ROS 线程里建成 SegmentedPlanesTerrainModel。
+ * MPC 通过 getTerrainModel() 把所有权拿走；publish() 只发可视化点云。
+ */
 
 #include "segmented_planes_terrain_model/SegmentedPlanesTerrainModelRos.h"
 
@@ -47,6 +48,7 @@ namespace switched_model
     std::unique_ptr<SegmentedPlanesTerrainModel>
     SegmentedPlanesTerrainModelRos::getTerrainModel()
     {
+        // move 走之后内部为空，避免同一份模型被 MPC 重复 reset。
         std::lock_guard<std::mutex> lock(updateMutex_);
         return std::move(terrainPtr_);
     }
@@ -55,6 +57,7 @@ namespace switched_model
         const Eigen::Vector3d& minCoordinates,
         const Eigen::Vector3d& maxCoordinates)
     {
+        // 只缓存包围盒。真正建 SDF 在 callback() 里，因为那时才有新的高程图。
         std::lock_guard<std::mutex> lock(updateCoordinatesMutex_);
         minCoordinates_ = minCoordinates;
         maxCoordinates_ = maxCoordinates;
@@ -97,6 +100,7 @@ namespace switched_model
         }
 
         // Create pointcloud for visualization
+        // 只留下贴着表面的一层（sdf ∈ [-0.05, 0]），整场体素太多，RViz 会卡。
         const auto* sdfPtr = terrainPtr->getSignedDistanceField();
         if (sdfPtr != nullptr)
         {
@@ -135,6 +139,7 @@ namespace switched_model
         if (!externalRangeGiven)
         {
             // Read min-max from elevation map
+            // 未指定包围盒时覆盖整张图；z 上下各留 0.1 m，让机身在地面上方仍能查到距离。
             const float heightMargin = 0.1;
             const auto& elevationData = gridMap.get(elevationLayer);
             const float minValue = elevationData.minCoeffOfFinites() - heightMargin;

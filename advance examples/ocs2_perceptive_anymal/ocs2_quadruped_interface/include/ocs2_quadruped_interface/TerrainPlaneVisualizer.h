@@ -1,6 +1,16 @@
 //
 // Created by rgrandia on 30.04.20.
 //
+// 局部地形平面可视化。
+//
+// TerrainPlaneVisualizer
+//   把一块 TerrainPlane 画成半透明平板，发到 /ocs2_anymal/localTerrain。
+//   命令层 PoseCommand / Dummy 动作也会订这个话题当“脚下地面”。
+//
+// TerrainPlaneVisualizerSynchronizedModule
+//   求解结束后：取每腿名义落足的第一块平面原点，点数 ≥ 3 时拟合一个平面
+//   再交给上面的 visualizer。点数不够则本周期不更新。
+//
 
 #pragma once
 

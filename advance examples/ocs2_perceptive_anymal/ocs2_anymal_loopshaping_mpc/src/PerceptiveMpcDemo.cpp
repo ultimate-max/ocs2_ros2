@@ -1,6 +1,22 @@
 //
 // Created by rgrandia on 31.03.22.
 //
+// PerceptiveMpcDemo —— 感知 MPC 过障演示（单进程闭环，不走 dummy_mrt 那套 ROS 交互）。
+//
+// 流程：
+//   1. 从 data/<terrain_name> 读 PNG 高程图，terrain_scale 是高度缩放
+//   2. 凸平面分割（参数来自 perception yaml）
+//   3. SegmentedPlanesTerrainModel + 有符号距离场
+//   4. 按 forward_velocity / forward_distance 外推机身参考（可贴地形）
+//   5. 步态：1 s STANCE → 若干周期 trot（0.8 s，LF_RH / RF_LH）→ 再 STANCE
+//   6. MPC-MRT 以 100 Hz 闭环 rollout 到 finalTime
+//   7. 循环发布高程图、平面边界、SDF 点云和机器人轨迹到 RViz
+//
+// 配置目录按源码相对路径取（__FILE__/../../ocs2_anymal_loopshaping_mpc/config），
+// 不是 ament share。launch 把 ocs2_anymal_description 设成 anymal_c URDF。
+//
+// 本节点不启动 gait/target/motion 命令窗口；过障轨迹在这里算死。
+//
 
 #include <grid_map_ros/GridMapRosConverter.hpp>
 #include <memory>
@@ -35,6 +51,8 @@ int main(int argc, char* argv[]) {
   const std::string path(__FILE__);
   const std::string ocs2_anymal =
       path.substr(0, path.find_last_of('/')) + "/../../";
+  // 注意：这里用源码树路径，所以 demo 通常要在未 install 隔离的工作空间里跑，
+  // 或保证源码目录和编译时一致。
   const std::string taskFolder =
       ocs2_anymal + "ocs2_anymal_loopshaping_mpc/config/";
   const std::string terrainFolder =
@@ -47,6 +65,7 @@ int main(int argc, char* argv[]) {
   rclcpp::Node::SharedPtr node =
       rclcpp::Node::make_shared(robotName + "anymal_perceptive_mpc_demo");
   node->declare_parameter("ocs2_anymal_description", "anymal");
+  // launch 会把这个参数设成 anymal_c URDF 路径；保持默认 "anymal" 则用 Camel。
   if (const std::string urdfPath =
           node->get_parameter("ocs2_anymal_description").as_string();
       urdfPath != "anymal")
@@ -85,6 +104,7 @@ int main(int argc, char* argv[]) {
       anymalInterface->getInitialState().head(STATE_DIM);
 
   // ====== Scenario settings ========
+  // forward_velocity 在 launch 里写死 0.5 m/s；walkTime 按距离/速度向上取整到整步态周期。
   node->declare_parameter("forward_velocity", 0.5);
   scalar_t forwardVelocity =
       node->get_parameter("forward_velocity").as_double();
@@ -100,7 +120,8 @@ int main(int argc, char* argv[]) {
   scalar_t walkTime = numGaitCycles * gaitDuration;
   scalar_t finalTime = walkTime + 2 * stanceTime;
 
-  // Load a map
+  // Load a map。PNG 灰度 → grid_map elevation；heightScale=terrain_scale。
+  // 随后把 (0,0) 处高度减掉，让起点附近高程为零。
   const std::string elevationLayer{"elevation"};
   const std::string frameId{"world"};
   node->declare_parameter("terrain_name", "step.png");
@@ -118,6 +139,7 @@ int main(int argc, char* argv[]) {
   stance.eventPhases = {};
   stance.modeSequence = {STANCE};
 
+  // 对角小跑：半周期 LF+RH，半周期 RF+LH，周期 0.8 s，没有腾空相。
   Gait gait;
   gait.duration = gaitDuration;
   gait.eventPhases = {0.5};
@@ -144,6 +166,7 @@ int main(int argc, char* argv[]) {
   command.lateralVelocity = 0.0;
 
   // ====== Run the perception pipeline ========
+  // 分割结果变成 SegmentedPlanesTerrainModel；SDF 在高程 min/max 外再扩 0.5 m。
   convex_plane_decomposition::PlaneDecompositionPipeline
       planeDecompositionPipeline(perceptionConfig);
   planeDecompositionPipeline.update(grid_map::GridMap(gridMap), elevationLayer);
@@ -162,6 +185,7 @@ int main(int argc, char* argv[]) {
       {1e30, 1e30, maxValue});  // will project XY range to map limits
 
   // ====== Generate reference trajectory ========
+  // adaptReferenceToTerrain=true 时用高程图外推（考虑名义站宽），否则当水平面。
   const auto& baseToHipInBase =
       anymalInterface->getKinematicModel().baseToLegRootInBaseFrame(0);
   const double nominalStanceWidthInHeading =
@@ -254,6 +278,7 @@ int main(int argc, char* argv[]) {
       anymalInterface->getRollout().clone());
 
   // ====== Execute the scenario ========
+  // 观测是 loopshaping 增广状态；闭环频率 f_mpc=100 Hz，用策略控制器 rollout 一步。
   ocs2::SystemObservation observation;
   observation.time = initTime;
   observation.state = anymalInterface->getInitialState();
@@ -370,6 +395,7 @@ int main(int argc, char* argv[]) {
   std::cout << "max Equality constr: " << maxEquality << "\n";
 
   // ====== Visualize ==========
+  // 之后只发布，不再求解。循环回放闭环轨迹，并刷高程图 / 平面边界 / SDF。
   QuadrupedVisualizer visualizer(anymalInterface->getKinematicModel(),
                                  anymalInterface->getJointNames(),
                                  anymalInterface->getBaseName(), node);

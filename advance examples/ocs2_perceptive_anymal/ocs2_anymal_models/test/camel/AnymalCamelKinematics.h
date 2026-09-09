@@ -3,6 +3,11 @@
  *
  *  Created on: Aug 11, 2017
  *      Author: farbod
+ *
+ * RobCoGen 生成的 Camel 正运动学，只给测试当对照。
+ * 运行时 MPC 走 QuadrupedKinematics（Pinocchio），不会链接这个类。
+ * 足下标同样是 LF=0, RF=1, LH=2, RH=3；调用 generated/ 里的齐次变换和 Jacobian。
+ * 不要改 test/camel/generated/。
  */
 
 #pragma once

@@ -1,6 +1,11 @@
 //
 // Created by rgrandia on 06.07.21.
 //
+// 对应非 loopshaping 的 QuadrupedMpc：用增广 interface 构造 DDP / SQP。
+//
+// 同步模块只挂 LoopshapingSynchronizedModule（内部再转给原来的模块）。
+// 不启动 ROS；ROS 节点见 QuadrupedLoopshapingMpcNode。
+//
 
 #pragma once
 

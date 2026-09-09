@@ -1,6 +1,9 @@
-//
-// Created by rgrandia on 21.01.21.
-//
+/*
+ * 五次样条求值，以及 QuinticSwing 的稀疏线性拟合。
+ *
+ * 每段 6 个系数。约束：两端位置/速度、首末加速度=0、中间加速度和 jerk 连续。
+ * 用 AᵀA 的 Cholesky 求解（最小二乘，约束个数正好等于未知数时即精确解）。
+ */
 
 #include "ocs2_switched_model_interface/foot_planner/QuinticSplineSwing.h"
 

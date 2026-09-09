@@ -1,6 +1,9 @@
 //
 // Created by rgrandia on 16.03.20.
 //
+// 三条回调把 ROS 消息转成 Gait / GaitSequence，锁住 mutex 后只保存一份 lambda。
+// mode_schedule 用 setGaitAfterTime(finalTime)；scheduled 用 setGaitAtTime。
+//
 
 #include "ocs2_switched_model_interface/logic/GaitReceiver.h"
 

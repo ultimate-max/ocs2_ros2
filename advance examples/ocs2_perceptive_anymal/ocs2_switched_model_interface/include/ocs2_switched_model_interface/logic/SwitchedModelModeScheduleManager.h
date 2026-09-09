@@ -1,3 +1,9 @@
+//
+// SwitchedModelModeScheduleManager.h
+//
+// 四足 MPC 的参考管理器：GaitSchedule → ModeSchedule，再驱动摆动规划和地形更新。
+//
+
 #pragma once
 
 #include <ocs2_core/thread_support/Synchronized.h>
@@ -12,6 +18,12 @@
 namespace switched_model {
 
 /**
+ * 四足 MPC 的参考管理器：每次求解前把 GaitSchedule 展开成 ModeSchedule，
+ * 再交给摆动规划器生成足端轨迹。
+ *
+ * 同时持有线程安全的地形模型。新地形通过 getTerrainModel().swap(...) 注入，
+ * 在 modifyReferences 里转交给 SwingTrajectoryPlanner。
+ *
  * Manages the Target Trajectories and ModeSchedule for switched model.
  */
 class SwitchedModelModeScheduleManager : public ocs2::ReferenceManager {
@@ -21,6 +33,7 @@ class SwitchedModelModeScheduleManager : public ocs2::ReferenceManager {
 
   ~SwitchedModelModeScheduleManager() override = default;
 
+  /** 查询绝对时刻 t 的四条腿着地标志 */
   contact_flag_t getContactFlags(scalar_t time) const;
 
   ocs2::Synchronized<GaitSchedule>& getGaitSchedule() { return gaitSchedule_; }

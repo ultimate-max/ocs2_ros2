@@ -2,7 +2,11 @@
 <package format="2">
     <name>segmented_planes_terrain_model</name>
     <version>0.0.0</version>
-    <description>The segmented_planes_terrain_model package</description>
+    <description>
+        TerrainModel 的感知实现：把凸平面分割结果变成局部切平面、凸落足域
+        和有符号距离场。感知 / loopshaping MPC 用它代替默认水平面；
+        SDF 供给碰撞回避代价。含 ROS 包装以订阅平面分割话题。
+    </description>
 
     <maintainer email="rgrandia@ethz.ch">Ruben Grandia</maintainer>
 
@@ -10,7 +14,7 @@
 
     <buildtool_depend>ament_cmake</buildtool_depend>
     <depend>convex_plane_decomposition_ros</depend>
-    <depend>ocs2_switched_model_interface</depend>
+    <depend>legged_switched_model</depend>
     <depend>grid_map_sdf</depend>
 
     <export>

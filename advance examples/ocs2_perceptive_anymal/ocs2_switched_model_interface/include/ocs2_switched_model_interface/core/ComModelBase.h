@@ -1,9 +1,21 @@
+//
+// ComModelBase.h
+//
+// 质心 / 刚体动力学接口。本包只定义抽象基类，具体惯性来自机器人模型包。
+//
+// SCALAR_T 可以是 scalar_t 或 ad_scalar_t，后者给 CppAD 生成 ∂f/∂x、∂f/∂u。
+//
+// calculateBaseLocalAccelerations 解的是刚体动力学前 6 行：给定关节运动和外力，
+// 求机体系的角加速度 + 线加速度。接触力要通过 J^T F 折算进 forcesOnBaseInBaseFrame。
+//
+
 #pragma once
 
 #include <ocs2_switched_model_interface/core/SwitchedModel.h>
 
 namespace switched_model {
     /**
+     * 质心模型基类。
      * CoM Model Base Class
      */
     template<typename SCALAR_T>
@@ -21,12 +33,14 @@ namespace switched_model {
         virtual ComModelBase *clone() const = 0;
 
         /**
+         * 机器人总质量 [kg]，含腿。
          * Total mass of robot
          * @return mass in kg
          */
         virtual SCALAR_T totalMass() const = 0;
 
         /**
+         * 由刚体动力学前 6 行求机体系加速度。
          * Computes the base acceleration based on the top 6 rows of the full rigid body dynamics of the system.
          *
          * @param basePose : {EulerXYZ (3x1), base position in Origin frame (3x1)}
@@ -49,6 +63,10 @@ namespace switched_model {
     extern template class ComModelBase<ad_scalar_t>;
 
     /**
+     * 把重力均分给所有着地腿，得到一个 24 维输入初值。
+     * 接触力在机体系；摆动腿力为 0；关节速度为 0。
+     * 无着地腿时返回全零（腾空没法“补偿重量”）。
+     *
      * Distribute the weight equally among all stance feet.
      *
      * @return model inputs with {Forces in base, joint velocies}

@@ -1,3 +1,10 @@
+//
+// ComKinoSystemDynamicsAd.h
+//
+// 质心 + 运动学动力学（CppAD）：24 维状态对时间的导数。
+// 关节当积分器（q̇ 直接来自输入）；机身加速度假设关节加速度为 0。
+//
+
 #pragma once
 
 #include <ocs2_core/dynamics/SystemDynamicsBaseAD.h>
@@ -11,6 +18,19 @@
 #include "ocs2_switched_model_interface/logic/SwitchedModelModeScheduleManager.h"
 
 namespace switched_model {
+    /**
+     * 质心 + 运动学动力学，用 CppAD 生成 ẋ = f(x, u, p)。
+     *
+     * 状态 24 维、输入 24 维，与 SwitchedModel 一致。
+     * 流映射：
+     *   ėuler     = M(euler) * ω_base
+     *   ṗ_world   = o_R_b * v_base
+     *   [ω̇, v̇]   = 刚体动力学（假设关节加速度 = 0）
+     *   q̇_joint   = 输入里的关节速度（积分器）
+     *
+     * 接触力通过 r × λ 和 λ 折算成作用在机身上的力和力矩（机体系）。
+     * 参数 p 是 6 维外力/外力矩，见 ComKinoDynamicsParameters。
+     */
     class ComKinoSystemDynamicsAd : public ocs2::SystemDynamicsBaseAD {
     public:
         using Base = SystemDynamicsBaseAD;
@@ -30,6 +50,7 @@ namespace switched_model {
 
         ComKinoSystemDynamicsAd *clone() const override;
 
+        /** CppAD 流映射。parameters 为 6 维 [F_world, τ_base] */
         [[nodiscard]] ad_vector_t systemFlowMap(ad_scalar_t time, const ad_vector_t &state,
                                                 const ad_vector_t &input,
                                                 const ad_vector_t &parameters) const override;
@@ -41,6 +62,10 @@ namespace switched_model {
 
         size_t getNumFlowMapParameters() const override { return parameters_t::getNumParameters(); }
 
+        /**
+         * 只算质心 12 维导数 [ėuler, ṗ, ω̇, v̇]，不含关节。
+         * 关节加速度强制为 0。接触力和外力都先变到机体系再进刚体方程。
+         */
         template<typename SCALAR_T>
         static com_state_s_t<SCALAR_T> computeComStateDerivative(
             const ComModelBase<SCALAR_T> &comModel, const KinematicsModelBase<SCALAR_T> &kinematicsModel,

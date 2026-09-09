@@ -11,6 +11,7 @@ find_package(tf2_ros REQUIRED)
 find_package(robot_state_publisher REQUIRED)
 find_package(ocs2_legged_robot REQUIRED)
 find_package(ocs2_ros_interfaces REQUIRED)
+find_package(std_msgs REQUIRED)
 
 add_library(${PROJECT_NAME}
         src/gait/GaitKeyboardPublisher.cpp
@@ -33,6 +34,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
         ${robot_state_publisher_TARGETS}
         ${ocs2_legged_robot_TARGETS}
         ${ocs2_ros_interfaces_TARGETS}
+        ${std_msgs_TARGETS}
 )
 
 add_executable(legged_robot_ddp_mpc src/LeggedRobotDdpMpcNode.cpp)
@@ -81,7 +83,7 @@ install(DIRECTORY launch rviz
         DESTINATION share/${PROJECT_NAME}/
 )
 
-ament_export_dependencies(tf2_ros robot_state_publisher ocs2_legged_robot ocs2_ros_interfaces)
+ament_export_dependencies(tf2_ros robot_state_publisher ocs2_legged_robot ocs2_ros_interfaces std_msgs)
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 
 if(BUILD_TESTING)

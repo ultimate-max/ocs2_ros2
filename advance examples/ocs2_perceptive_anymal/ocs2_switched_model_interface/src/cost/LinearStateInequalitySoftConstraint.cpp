@@ -1,6 +1,6 @@
-//
-// Created by rgrandia on 26.07.21.
-//
+/*
+ * 任务空间线性不等式软约束。getValue 只看 h；二次近似用 A 和 df/dx 做 Gauss-Newton。
+ */
 
 #include <ocs2_switched_model_interface/cost/LinearStateInequalitySoftconstraint.h>
 #include <ocs2_switched_model_interface/core/SwitchedModel.h>
@@ -9,7 +9,7 @@ namespace switched_model {
     scalar_t getValue(const LinearStateInequalitySoftConstraint &constraints, const vector_t &f) {
         scalar_t cost(0.0);
         for (int j = 0; j < constraints.h.size(); ++j) {
-            // Loop through all faces of the constraint
+            // 多边形的每一条边（一个半空间）单独加惩罚。
             cost += constraints.penalty->getValue(0.0, constraints.h(j));
         }
 

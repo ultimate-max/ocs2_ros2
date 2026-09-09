@@ -1,6 +1,16 @@
 //
 // Created by rgrandia on 10.03.22.
 //
+// 把 24 维 switched-model 状态拆成 ROS TF + joint_states。
+//
+//   TF：worldFrame → <tfPrefix>/<baseName>
+//   joint_states：按构造时给的关节名顺序填 12 个位置
+//
+// 同一时间戳重复 publish 会被丢掉。launchNode() 之后才能 publish；
+// 未 launch 时 jointPublisher_ 为空，publish 直接返回。
+// RViz 里的机器人模型通常由其它 launch（如 ocs2_anymal_models）订阅
+// joint_states 再显示。
+//
 
 #pragma once
 
@@ -18,11 +28,17 @@ class QuadrupedTfPublisher {
  public:
   QuadrupedTfPublisher() = default;
 
+  /**
+   * 创建 TF broadcaster 和 joint_states 发布器。
+   * @param descriptionName 保留参数，当前实现未使用
+   * @param tfPrefix 加在 baseName 前面的 TF 前缀，默认空
+   */
   void launchNode(const rclcpp::Node::SharedPtr& node,
                   const std::string& descriptionName,
                   std::vector<std::string> jointNames, std::string baseName,
                   const std::string& tfPrefix = "");
 
+  /** 从完整状态向量取机身位姿和关节角再发布。 */
   void publish(rclcpp::Time timeStamp, const vector_t& state,
                const std::string& worldFrame);
 

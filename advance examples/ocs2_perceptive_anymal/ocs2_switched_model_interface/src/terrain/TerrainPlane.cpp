@@ -1,6 +1,7 @@
-//
-// Created by rgrandia on 21.04.20.
-//
+/*
+ * 从 INFO 文件读一块 TerrainPlane。姿态用 XYZ Euler，存成 WorldToTerrain
+ * （rotationMatrixOriginToBase）。
+ */
 
 #include "ocs2_switched_model_interface/terrain/TerrainPlane.h"
 
@@ -29,7 +30,7 @@ namespace switched_model {
         ocs2::loadData::loadPtreeValue(pt, eulerAnglesXYZ.x(), orientationprefix + "roll", verbose);
         ocs2::loadData::loadPtreeValue(pt, eulerAnglesXYZ.y(), orientationprefix + "pitch", verbose);
         ocs2::loadData::loadPtreeValue(pt, eulerAnglesXYZ.z(), orientationprefix + "yaw", verbose);
-        plane.orientationWorldToTerrain = rotationMatrixOriginToBase(eulerAnglesXYZ);
+        plane.orientationWorldToTerrain = rotationMatrixOriginToBase(eulerAnglesXYZ);  // World→Terrain
 
         if (verbose) {
             std::cerr << " #### ==================================================" << std::endl;

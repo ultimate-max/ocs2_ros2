@@ -1,5 +1,9 @@
 //
-// Created by rgrandia on 12.05.21.
+// TestDynamicsHelpers.cpp
+//
+// 对照 Eigen 的 inverse / lu.solve，检查 inv33sym、solve33sym、
+// 以及两种 6x6 惯量顺序（先线后角 / 先角后线）的 Schur 补求解。
+// 不加载 URDF。
 //
 
 #include <gtest/gtest.h>

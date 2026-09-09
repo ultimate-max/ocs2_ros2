@@ -2,7 +2,11 @@
 <package format="2">
   <name>ocs2_anymal_loopshaping_mpc</name>
   <version>0.0.0</version>
-  <description>ocs2_anymal_loopshaping_mpc</description>
+  <description>
+    ANYmal 感知 / loopshaping MPC：在普通四足接口上增广滤波器状态，
+    并提供 PerceptiveMpcDemo（加载地形图、平面分割、外推机身参考、过障）。
+    另有交互式 mpc_node / dummy_mrt。求解器状态 48 维，机器人状态仍 24 维。
+  </description>
 
   <maintainer email="rgrandia@ethz.ch">ruben</maintainer>
   <license>TODO</license>

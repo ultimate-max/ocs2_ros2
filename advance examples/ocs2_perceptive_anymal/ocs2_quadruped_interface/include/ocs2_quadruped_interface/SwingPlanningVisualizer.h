@@ -1,3 +1,16 @@
+//
+// 摆动规划可视化：SolverSynchronizedModule，在每次求解前把
+// SwingTrajectoryPlanner 的结果发到 RViz。
+//
+// preSolverRun：
+//   - 每腿名义落足（ConvexTerrain.plane → PoseArray）
+//   - 当前时域内足端位置/速度箭头（MarkerArray）
+// postSolverRun 为空。
+//
+// 话题：/ocs2_anymal/swing_planner/nominalFootholds_* 和 trajectory_*
+// 由 quadrupedMpcNode 挂到求解器上，dummy 节点不会跑这个模块。
+//
+
 #pragma once
 
 #include <ocs2_oc/synchronized_module/SolverSynchronizedModule.h>

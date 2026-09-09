@@ -1,6 +1,6 @@
-//
-// Created by rgrandia on 24.06.20.
-//
+/*
+ * ConvexTerrain → RViz MarkerArray。边界先从地形系变回世界系，再闭合多边形。
+ */
 
 #include "segmented_planes_terrain_model/SegmentedPlanesTerrainVisualization.h"
 
@@ -16,6 +16,7 @@ namespace switched_model
         markerArray.markers.reserve(2);
 
         // Mark the surface normal
+        // 法向是地形系 z 轴在世界系的方向，画在投影点上。
         const vector3_t surfaceNormal = normalLength * surfaceNormalInWorld(convexTerrain.plane);
         markerArray.markers.emplace_back(
             ocs2::getArrowAtPointMsg(surfaceNormal, convexTerrain.plane.positionInWorld, color));

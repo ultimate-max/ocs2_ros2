@@ -1,10 +1,22 @@
 //
 // Created by rgrandia on 19.07.22.
 //
+// 运动跟踪目标的打包结构。MotionTrackingCost 的误差向量就是 asVector()。
+//
+// 布局（总长 Size() = 12 + 4×15 = 72）：
+//   [ eulerXYZ(3), comPosition(3), comAngularVelocity(3), comLinearVelocity(3),
+//     对每条腿: jointPos(3), footPos(3), jointVel(3), footVel(3), contactForce(3) ]
+//
+// 坐标系约定（与 computeMotionTargets 一致）：
+//   comPosition / footPosition / footVelocity / 机身速度 → origin/世界系
+//   jointPosition / jointVelocity → 关节空间
+//   contactForce → 机体系（input 里的 λ）
+//
 
 #pragma once
 
 namespace switched_model {
+    /** 一份可自动微分的跟踪目标。SCALAR_T 可以是 double 或 CppAD 类型。 */
     template<typename SCALAR_T>
     struct CostElements {
         EIGEN_MAKE_ALIGNED_OPERATOR_NEW
@@ -34,6 +46,7 @@ namespace switched_model {
             return baseTargets + NUM_CONTACT_POINTS * legTargets;
         }
 
+        /** 按固定顺序拼成列向量，权重向量必须用同一顺序。 */
         Eigen::Matrix<SCALAR_T, -1, 1> asVector() const {
             constexpr size_t baseTargets = 12;
             constexpr size_t legTargets = 15;
