@@ -139,8 +139,8 @@ namespace switched_model
         if (!externalRangeGiven)
         {
             // Read min-max from elevation map
-            // 未指定包围盒时覆盖整张图；z 上下各留 0.1 m，让机身在地面上方仍能查到距离。
-            const float heightMargin = 0.1;
+            // 未指定包围盒时覆盖整张图；z 上下各留 0.5 m，让膝/机身碰撞球仍能查到 SDF。
+            const float heightMargin = 0.5;
             const auto& elevationData = gridMap.get(elevationLayer);
             const float minValue = elevationData.minCoeffOfFinites() - heightMargin;
             const float maxValue = elevationData.maxCoeffOfFinites() + heightMargin;
