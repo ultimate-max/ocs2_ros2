@@ -50,6 +50,17 @@
 
 using namespace switched_model;
 
+/** Launch yaml 已经用 automatically_declare_parameters_from_overrides 声明过的参数不能再 declare。 */
+template <typename T>
+T getOrDeclareParameter(const rclcpp::Node::SharedPtr& node, const std::string& name, const T& defaultValue) {
+  if (!node->has_parameter(name)) {
+    node->declare_parameter(name, defaultValue);
+  }
+  T value = defaultValue;
+  node->get_parameter(name, value);
+  return value;
+}
+
 int main(int argc, char* argv[]) {
   // config/ 和 data/ 装在本包 share 下，不依赖源码树，也不读工作空间 legged_*。
   const std::string packageShare =
@@ -65,14 +76,14 @@ int main(int argc, char* argv[]) {
   nodeOptions.automatically_declare_parameters_from_overrides(true);
   rclcpp::Node::SharedPtr node = rclcpp::Node::make_shared(
       "ocs2_anymal_loopshaping_mpc_perceptive_demo", nodeOptions);
-  node->declare_parameter("ocs2_anymal_description", "anymal");
   // launch 会把这个参数设成 ocs2_robotic_assets 里的 anymal_c URDF。
-  if (const std::string urdfPath =
-          node->get_parameter("ocs2_anymal_description").as_string();
-      urdfPath != "anymal")
+  const std::string urdfPath =
+      getOrDeclareParameter<std::string>(node, "ocs2_anymal_description", "anymal");
+  if (urdfPath != "anymal") {
     urdfString = anymal::getUrdfString(urdfPath);
-  node->declare_parameter("config_name", "c_series");
-  const std::string configName = node->get_parameter("config_name").as_string();
+  }
+  const std::string configName =
+      getOrDeclareParameter<std::string>(node, "config_name", "c_series");
 
   convex_plane_decomposition::PlaneDecompositionPipeline::Config
       perceptionConfig;
@@ -99,13 +110,11 @@ int main(int argc, char* argv[]) {
 
   // ====== Scenario settings ========
   // walkTime 按距离/速度向上取整到整步态周期。楼梯默认走 8 m，才能下完台阶。
-  node->declare_parameter("forward_velocity", 0.5);
-  scalar_t forwardVelocity =
-      node->get_parameter("forward_velocity").as_double();
+  const scalar_t forwardVelocity =
+      getOrDeclareParameter(node, "forward_velocity", 0.5);
   scalar_t gaitDuration{0.8};
-  node->declare_parameter("forward_distance", 8.0);
-  scalar_t forwardDistance =
-      node->get_parameter("forward_distance").as_double();
+  const scalar_t forwardDistance =
+      getOrDeclareParameter(node, "forward_distance", 8.0);
 
   scalar_t initTime = 0.0;
   scalar_t stanceTime = 1.0;
@@ -118,10 +127,9 @@ int main(int argc, char* argv[]) {
   // 随后把 (0,0) 处高度减掉，让起点附近高程为零。
   const std::string elevationLayer{"elevation"};
   const std::string frameId{"world"};
-  node->declare_parameter("terrain_name", "stairs.png");
-  std::string terrainFile = node->get_parameter("terrain_name").as_string();
-  node->declare_parameter("terrain_scale", 1.28);
-  double heightScale = node->get_parameter("terrain_scale").as_double();
+  const std::string terrainFile =
+      getOrDeclareParameter<std::string>(node, "terrain_name", "stairs.png");
+  const double heightScale = getOrDeclareParameter(node, "terrain_scale", 1.28);
   const std::string terrainPath =
       (!terrainFile.empty() && terrainFile.front() == '/') ? terrainFile
                                                            : (terrainFolder + "/" + terrainFile);
@@ -157,9 +165,8 @@ int main(int argc, char* argv[]) {
   gaitSequence.push_back(stance);
 
   // Reference trajectory
-  node->declare_parameter("adaptReferenceToTerrain", true);
-  bool adaptReferenceToTerrain =
-      node->get_parameter("adaptReferenceToTerrain").as_bool();
+  const bool adaptReferenceToTerrain =
+      getOrDeclareParameter(node, "adaptReferenceToTerrain", true);
 
   constexpr double dtRef = 0.1;
   const BaseReferenceHorizon commandHorizon{
