@@ -20,9 +20,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(convex_plane_decomposition_ros REQUIRED)
-# Use the multi-robot fork. Linking the original ocs2_switched_model_interface
-# together with legged_switched_model in one process is an ODR violation.
-find_package(legged_switched_model REQUIRED)
+# Original OCS2 kernel. Do not depend on legged_switched_model here — that
+# would pull the workspace fork into perceptive_mpc_demo. ComKino compiles
+# these same sources against the fork in legged_segmented_planes_terrain_model.
+find_package(ocs2_switched_model_interface REQUIRED)
 find_package(grid_map_sdf REQUIRED)
 # grid_map_sdf publicly includes pcl/point_cloud.h but does not propagate PCL
 # headers via its imported target. Resolve PCL explicitly so downstream usage
@@ -52,7 +53,7 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC ${OCS2_CXX_DEFINITIONS} CGAL_H
 
 target_link_libraries(${PROJECT_NAME} PUBLIC
         ${convex_plane_decomposition_ros_TARGETS}
-        ${legged_switched_model_TARGETS}
+        ${ocs2_switched_model_interface_TARGETS}
         ${grid_map_sdf_LIBRARIES}
         ${PCL_LIBRARIES}
 )
@@ -70,7 +71,7 @@ install(
         RUNTIME DESTINATION bin
 )
 
-ament_export_dependencies(convex_plane_decomposition_ros legged_switched_model grid_map_sdf PCL)
+ament_export_dependencies(convex_plane_decomposition_ros ocs2_switched_model_interface grid_map_sdf PCL)
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 
 ament_package()

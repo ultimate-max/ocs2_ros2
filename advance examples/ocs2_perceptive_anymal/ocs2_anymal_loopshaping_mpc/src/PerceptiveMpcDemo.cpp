@@ -12,8 +12,8 @@
 //   6. MPC-MRT 以 100 Hz 闭环 rollout 到 finalTime
 //   7. 循环发布高程图、平面边界、SDF 点云和机器人轨迹到 RViz
 //
-// 配置目录按源码相对路径取（__FILE__/../../ocs2_anymal_loopshaping_mpc/config），
-// 不是 ament share。launch 把 ocs2_anymal_description 设成 anymal_c URDF。
+// 配置目录和楼梯 PNG 从本包 share 读取（ament_index），不走源码相对路径。
+// launch 把 ocs2_anymal_description 设成 ocs2_robotic_assets 的 anymal_c URDF。
 //
 // 本节点不启动 gait/target/motion 命令窗口；过障轨迹在这里算死。
 //
@@ -23,6 +23,7 @@
 #include <memory>
 #include <stdexcept>
 
+#include <ament_index_cpp/get_package_share_directory.hpp>
 #include "rclcpp/rclcpp.hpp"
 
 // Plane segmentation
@@ -50,24 +51,22 @@
 using namespace switched_model;
 
 int main(int argc, char* argv[]) {
-  const std::string path(__FILE__);
-  const std::string ocs2_anymal =
-      path.substr(0, path.find_last_of('/')) + "/../../";
-  // 注意：这里用源码树路径，所以 demo 通常要在未 install 隔离的工作空间里跑，
-  // 或保证源码目录和编译时一致。
-  const std::string taskFolder =
-      ocs2_anymal + "ocs2_anymal_loopshaping_mpc/config/";
-  const std::string terrainFolder =
-      ocs2_anymal + "ocs2_anymal_loopshaping_mpc/data/";
+  // config/ 和 data/ 装在本包 share 下，不依赖源码树，也不读工作空间 legged_*。
+  const std::string packageShare =
+      ament_index_cpp::get_package_share_directory("ocs2_anymal_loopshaping_mpc");
+  const std::string taskFolder = packageShare + "/config/";
+  const std::string terrainFolder = packageShare + "/data/";
 
   std::string urdfString = getUrdfString(anymal::AnymalModel::Camel);
-  const std::string robotName = "anymal";
 
   rclcpp::init(argc, argv);
-  rclcpp::Node::SharedPtr node =
-      rclcpp::Node::make_shared(robotName + "anymal_perceptive_mpc_demo");
+  rclcpp::NodeOptions nodeOptions;
+  nodeOptions.allow_undeclared_parameters(true);
+  nodeOptions.automatically_declare_parameters_from_overrides(true);
+  rclcpp::Node::SharedPtr node = rclcpp::Node::make_shared(
+      "ocs2_anymal_loopshaping_mpc_perceptive_demo", nodeOptions);
   node->declare_parameter("ocs2_anymal_description", "anymal");
-  // launch 会把这个参数设成 anymal_c URDF 路径；保持默认 "anymal" 则用 Camel。
+  // launch 会把这个参数设成 ocs2_robotic_assets 里的 anymal_c URDF。
   if (const std::string urdfPath =
           node->get_parameter("ocs2_anymal_description").as_string();
       urdfPath != "anymal")
@@ -79,26 +78,19 @@ int main(int argc, char* argv[]) {
       perceptionConfig;
   perceptionConfig.preprocessingParameters =
       convex_plane_decomposition::loadPreprocessingParameters(
-          node.get(),
-          "/ocs2_anymal_loopshaping_mpc_perceptive_demo/preprocessing/");
+          node.get(), "preprocessing.");
   perceptionConfig.contourExtractionParameters =
       convex_plane_decomposition::loadContourExtractionParameters(
-          node.get(),
-          "/ocs2_anymal_loopshaping_mpc_perceptive_demo/contour_extraction/");
+          node.get(), "contour_extraction.");
   perceptionConfig.ransacPlaneExtractorParameters =
       convex_plane_decomposition::loadRansacPlaneExtractorParameters(
-          node.get(),
-          "/ocs2_anymal_loopshaping_mpc_perceptive_demo/"
-          "ransac_plane_refinement/");
+          node.get(), "ransac_plane_refinement.");
   perceptionConfig.slidingWindowPlaneExtractorParameters =
       convex_plane_decomposition::loadSlidingWindowPlaneExtractorParameters(
-          node.get(),
-          "/ocs2_anymal_loopshaping_mpc_perceptive_demo/"
-          "sliding_window_plane_extractor/");
+          node.get(), "sliding_window_plane_extractor.");
   perceptionConfig.postprocessingParameters =
       convex_plane_decomposition::loadPostprocessingParameters(
-          node.get(),
-          "/ocs2_anymal_loopshaping_mpc_perceptive_demo/postprocessing/");
+          node.get(), "postprocessing.");
 
   auto anymalInterface = anymal::getAnymalLoopshapingInterface(
       urdfString, taskFolder + configName);

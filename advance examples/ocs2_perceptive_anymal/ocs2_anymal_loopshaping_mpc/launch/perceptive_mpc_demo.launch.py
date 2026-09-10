@@ -1,6 +1,13 @@
 """
 perceptive_mpc_demo.launch.py —— 感知 MPC 过障演示。
 
+资源都在 ocs2_ros2 里，不依赖工作空间的 legged_* 包：
+  URDF / 网格     ocs2_robotic_assets（ocs2_ros2/submodules）
+  分割参数        本包 config/perception_parameters.yaml
+  楼梯 PNG        本包 data/stairs.png
+  平面分割库      convex_plane_decomposition_ros（ocs2_ros2/submodules）
+  地形模型        segmented_planes_terrain_model → ocs2_switched_model_interface
+
 只拉起：
   robot_state_publisher
   rviz2（config/rviz/demo_config.rviz）
@@ -19,11 +26,13 @@ perceptive_mpc_demo.launch.py —— 感知 MPC 过障演示。
   forward_distance  要走的前方距离 [m]，默认 8.0
   forward_velocity  默认 0.5 m/s
   adaptReferenceToTerrain  True：机身参考贴地形
-  perception_parameter_file  凸平面分割 yaml
+  perception_parameter_file  凸平面分割 yaml（默认本包）
 
 原来的单级台阶：
   terrain_name:=step.png terrain_scale:=0.35 forward_distance:=3.0
 """
+
+import os
 
 import xacro
 from launch import LaunchDescription
@@ -34,8 +43,14 @@ from ament_index_python.packages import get_package_share_directory
 
 
 def generate_launch_description():
-    rviz_config_file = get_package_share_directory('ocs2_anymal_loopshaping_mpc') + "/config/rviz/demo_config.rviz"
-    urdf_model_path = get_package_share_directory('ocs2_robotic_assets') + "/resources/anymal_c/urdf/anymal.urdf"
+    loopshaping_share = get_package_share_directory('ocs2_anymal_loopshaping_mpc')
+    rviz_config_file = os.path.join(loopshaping_share, 'config', 'rviz', 'demo_config.rviz')
+    perception_yaml = os.path.join(loopshaping_share, 'config', 'perception_parameters.yaml')
+    # Meshes are package://ocs2_robotic_assets/... — also inside ocs2_ros2.
+    urdf_model_path = os.path.join(
+        get_package_share_directory('ocs2_robotic_assets'),
+        'resources', 'anymal_c', 'urdf', 'anymal.urdf',
+    )
     # ROS 2 Jazzy/Lyrical robot_state_publisher no longer accepts a URDF path
     # as positional argument; parse here and pass as `robot_description`.
     robot_description = xacro.process_file(urdf_model_path).toxml()
@@ -71,8 +86,8 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             name='perception_parameter_file',
-            default_value=get_package_share_directory(
-                'convex_plane_decomposition_ros') + '/config/parameters.yaml'
+            default_value=perception_yaml,
+            description='Convex plane decomposition yaml. Default is this package, not convex_plane_decomposition_ros.',
         ),
         LogInfo(msg=[
             '[perceptive_mpc_demo] terrain=', LaunchConfiguration('terrain_name'),

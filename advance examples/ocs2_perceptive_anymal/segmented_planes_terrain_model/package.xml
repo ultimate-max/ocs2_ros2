@@ -14,7 +14,11 @@
 
     <buildtool_depend>ament_cmake</buildtool_depend>
     <depend>convex_plane_decomposition_ros</depend>
-    <depend>legged_switched_model</depend>
+    <!-- Stay on the in-tree OCS2 kernel. ComKino uses a separate compile of
+         these sources against legged_switched_model (see
+         legged_segmented_planes_terrain_model). Linking both kernels in one
+         process is an ODR violation. -->
+    <depend>ocs2_switched_model_interface</depend>
     <depend>grid_map_sdf</depend>
 
     <export>

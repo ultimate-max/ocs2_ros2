@@ -10,7 +10,7 @@ project(ocs2_anymal_loopshaping_mpc)
 # 依赖：
 #   ocs2_anymal_mpc                         普通 getAnymalInterface
 #   ocs2_quadruped_loopshaping_interface    48 维增广 OCP
-# perceptive_demo 从源码树读 data/*.png（含 stairs.png），CMake 不 install data/。
+# perceptive_demo 从本包 share 读 data/*.png（含 stairs.png）和 config/。
 # -----------------------------------------------------------------------------
 
 if(NOT CMAKE_BUILD_TYPE)
@@ -21,6 +21,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(ament_cmake REQUIRED)
 find_package(ocs2_anymal_mpc REQUIRED)
 find_package(ocs2_quadruped_loopshaping_interface REQUIRED)
+find_package(ament_index_cpp REQUIRED)
 
 # 把普通 QuadrupedInterface 包成 loopshaping 接口。
 add_library(${PROJECT_NAME}
@@ -52,7 +53,10 @@ target_link_libraries(${PROJECT_NAME}_dummy_mrt_node ${PROJECT_NAME})
 
 # 过障闭环：PNG → 平面分割 → MPC-MRT。不走上面两个节点。
 add_executable(${PROJECT_NAME}_perceptive_demo src/PerceptiveMpcDemo.cpp)
-target_link_libraries(${PROJECT_NAME}_perceptive_demo ${PROJECT_NAME})
+target_link_libraries(${PROJECT_NAME}_perceptive_demo
+        ${PROJECT_NAME}
+        ament_index_cpp::ament_index_cpp
+)
 
 install(
         TARGETS ${PROJECT_NAME}
@@ -74,9 +78,9 @@ install(TARGETS
         DESTINATION lib/${PROJECT_NAME}
 )
 
-# task.info / loopshaping.info / launch 装到 share。data/*.png 不装，demo 读源码树。
+# task.info / loopshaping.info / launch / 楼梯 PNG 都装到 share，demo 用 ament_index 找。
 install(
-        DIRECTORY config launch
+        DIRECTORY config launch data
         DESTINATION share/${PROJECT_NAME}/
 )
 

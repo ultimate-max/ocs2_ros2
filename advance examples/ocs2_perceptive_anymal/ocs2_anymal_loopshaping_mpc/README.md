@@ -123,8 +123,9 @@ ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py terrain_na
 PNG 在节点里被减掉 (0,0) 处高度，所以起点附近高程为零。步态是 1 s 站立 →
 若干 0.8 s trot → 再站立。闭环 100 Hz。
 
-`PerceptiveMpcDemo` 用 `__FILE__` 找源码树里的 `config/` 和 `data/`，不是
-install/share。
+`PerceptiveMpcDemo` 用 `ament_index` 找本包 share 里的 `config/` 和 `data/`。
+URDF 来自 `ocs2_robotic_assets`，分割参数来自本包 `config/perception_parameters.yaml`。
+整条楼梯 demo 的依赖都在 `ocs2_ros2` 内（外加 ROS 发行版的 `rviz2` / `xacro`）。
 
 ---
 

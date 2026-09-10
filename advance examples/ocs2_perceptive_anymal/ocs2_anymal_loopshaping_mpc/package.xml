@@ -15,6 +15,12 @@
 
   <depend>ocs2_anymal_mpc</depend>
   <depend>ocs2_quadruped_loopshaping_interface</depend>
+  <depend>ament_index_cpp</depend>
+  <!-- Launch / RViz: all of these live under ocs2_ros2 (or the ROS distro). -->
+  <exec_depend>ocs2_robotic_assets</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>rviz2</exec_depend>
 
   <export>                               
     <build_type>ament_cmake</build_type>
