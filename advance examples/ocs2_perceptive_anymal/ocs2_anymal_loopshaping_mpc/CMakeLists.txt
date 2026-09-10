@@ -10,7 +10,7 @@ project(ocs2_anymal_loopshaping_mpc)
 # 依赖：
 #   ocs2_anymal_mpc                         普通 getAnymalInterface
 #   ocs2_quadruped_loopshaping_interface    48 维增广 OCP
-# perceptive_demo 从源码树读 data/*.png，CMake 不 install data/。
+# perceptive_demo 从源码树读 data/*.png（含 stairs.png），CMake 不 install data/。
 # -----------------------------------------------------------------------------
 
 if(NOT CMAKE_BUILD_TYPE)

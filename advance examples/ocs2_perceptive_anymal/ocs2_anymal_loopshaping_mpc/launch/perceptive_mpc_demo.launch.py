@@ -9,18 +9,25 @@ perceptive_mpc_demo.launch.py —— 感知 MPC 过障演示。
 没有 gait / target / motion 命令窗口。地形和前向距离在 launch 参数里给死，
 节点内部自己跑平面分割、外推参考、闭环 MPC。
 
+默认地形是 31 cm 踏面 / 16 cm 踢面的上下楼梯（data/stairs.png）：
+  x=1.00 开始上楼，x=3.48–4.68 平台，x=4.68–6.85 下楼回到地面。
+  forward_distance 默认 8 m，才能走完下楼。
+
 关键参数：
-  terrain_name      data/ 下的 PNG，默认 step.png
-  terrain_scale     高程缩放，默认 0.35
-  forward_distance  要走的前方距离 [m]，默认 3.0
-  forward_velocity  在 Node 参数里写死 0.5 m/s
+  terrain_name      data/ 下的 PNG，默认 stairs.png
+  terrain_scale     高程缩放，楼梯必须是 1.28（白色=8×0.16 m）
+  forward_distance  要走的前方距离 [m]，默认 8.0
+  forward_velocity  默认 0.5 m/s
   adaptReferenceToTerrain  True：机身参考贴地形
   perception_parameter_file  凸平面分割 yaml
+
+原来的单级台阶：
+  terrain_name:=step.png terrain_scale:=0.35 forward_distance:=3.0
 """
 
 import xacro
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, LogInfo
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
@@ -44,21 +51,35 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             name='terrain_name',
-            default_value='step.png'
+            default_value='stairs.png',
+            description='PNG under ocs2_anymal_loopshaping_mpc/data (stairs.png, step.png, ...).',
         ),
         DeclareLaunchArgument(
             name='terrain_scale',
-            default_value='0.35'
+            default_value='1.28',
+            description='White-pixel height in metres. Use 1.28 for stairs.png, 0.35 for step.png.',
         ),
         DeclareLaunchArgument(
             name='forward_distance',
-            default_value='3.0'
+            default_value='8.0',
+            description='How far to walk in +x [m]. Stairs need ~8 m to finish the descent.',
+        ),
+        DeclareLaunchArgument(
+            name='forward_velocity',
+            default_value='0.5',
+            description='Heading speed [m/s] used to build the gait and base reference.',
         ),
         DeclareLaunchArgument(
             name='perception_parameter_file',
             default_value=get_package_share_directory(
                 'convex_plane_decomposition_ros') + '/config/parameters.yaml'
         ),
+        LogInfo(msg=[
+            '[perceptive_mpc_demo] terrain=', LaunchConfiguration('terrain_name'),
+            ' scale=', LaunchConfiguration('terrain_scale'),
+            ' distance=', LaunchConfiguration('forward_distance'),
+            ' vel=', LaunchConfiguration('forward_velocity'),
+        ]),
         Node(
             package="robot_state_publisher",
             executable="robot_state_publisher",
@@ -86,7 +107,7 @@ def generate_launch_description():
             parameters=[
                 {
                     'config_name': LaunchConfiguration('config_name'),
-                    'forward_velocity': 0.5,
+                    'forward_velocity': LaunchConfiguration('forward_velocity'),
                     'forward_distance': LaunchConfiguration('forward_distance'),
                     'terrain_name': LaunchConfiguration('terrain_name'),
                     'ocs2_anymal_description': urdf_model_path,

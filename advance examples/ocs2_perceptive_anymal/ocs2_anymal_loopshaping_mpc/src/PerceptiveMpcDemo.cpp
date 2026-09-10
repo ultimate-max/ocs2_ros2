@@ -18,8 +18,10 @@
 // 本节点不启动 gait/target/motion 命令窗口；过障轨迹在这里算死。
 //
 
+#include <fstream>
 #include <grid_map_ros/GridMapRosConverter.hpp>
 #include <memory>
+#include <stdexcept>
 
 #include "rclcpp/rclcpp.hpp"
 
@@ -104,12 +106,12 @@ int main(int argc, char* argv[]) {
       anymalInterface->getInitialState().head(STATE_DIM);
 
   // ====== Scenario settings ========
-  // forward_velocity 在 launch 里写死 0.5 m/s；walkTime 按距离/速度向上取整到整步态周期。
+  // walkTime 按距离/速度向上取整到整步态周期。楼梯默认走 8 m，才能下完台阶。
   node->declare_parameter("forward_velocity", 0.5);
   scalar_t forwardVelocity =
       node->get_parameter("forward_velocity").as_double();
   scalar_t gaitDuration{0.8};
-  node->declare_parameter("forward_distance", 3.0);
+  node->declare_parameter("forward_distance", 8.0);
   scalar_t forwardDistance =
       node->get_parameter("forward_distance").as_double();
 
@@ -124,12 +126,23 @@ int main(int argc, char* argv[]) {
   // 随后把 (0,0) 处高度减掉，让起点附近高程为零。
   const std::string elevationLayer{"elevation"};
   const std::string frameId{"world"};
-  node->declare_parameter("terrain_name", "step.png");
+  node->declare_parameter("terrain_name", "stairs.png");
   std::string terrainFile = node->get_parameter("terrain_name").as_string();
-  node->declare_parameter("terrain_scale", 0.35);
+  node->declare_parameter("terrain_scale", 1.28);
   double heightScale = node->get_parameter("terrain_scale").as_double();
+  const std::string terrainPath =
+      (!terrainFile.empty() && terrainFile.front() == '/') ? terrainFile
+                                                           : (terrainFolder + "/" + terrainFile);
+  {
+    std::ifstream terrainStream(terrainPath);
+    if (!terrainStream.good()) {
+      throw std::runtime_error("Terrain image not found: " + terrainPath);
+    }
+  }
+  RCLCPP_INFO(node->get_logger(), "Loading terrain %s (scale %.3f m, walk %.1f m at %.2f m/s)",
+              terrainPath.c_str(), heightScale, forwardDistance, forwardVelocity);
   auto gridMap = convex_plane_decomposition::loadGridmapFromImage(
-      terrainFolder + "/" + terrainFile, elevationLayer, frameId,
+      terrainPath, elevationLayer, frameId,
       perceptionConfig.preprocessingParameters.resolution, heightScale);
   gridMap.get(elevationLayer).array() -=
       gridMap.atPosition(elevationLayer, {0., 0.});

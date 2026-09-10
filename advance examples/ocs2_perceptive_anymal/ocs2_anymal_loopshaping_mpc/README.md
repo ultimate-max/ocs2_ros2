@@ -31,27 +31,38 @@ colcon build --packages-up-to ocs2_anymal_loopshaping_mpc --symlink-install
 
 In this launch file, you can try different terrains.
 
-### 2.1 basic step
+### 2.1 stairs (31 cm tread / 16 cm riser, up then down)
+
+Default. Walk +x up 8 steps, across a 1.2 m landing, then back down to z=0.
 
 ```bash
 source ~/ros2_ws/install/setup.bash
 ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py
 ```
 
-![basic](../../../.images/perception_basic.png)
+Equivalent explicit args: `terrain_name:=stairs.png terrain_scale:=1.28 forward_distance:=8.0`
 
-### 2.2 side gap
+### 2.2 basic step
 
 ```bash
 source ~/ros2_ws/install/setup.bash
-ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py terrain_name:=side_gap.png
+ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py \
+  terrain_name:=step.png terrain_scale:=0.35 forward_distance:=3.0
 ```
 
+![basic](../../../.images/perception_basic.png)
 
+### 2.3 side gap
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py \
+  terrain_name:=side_gap.png terrain_scale:=0.35 forward_distance:=3.0
+```
 
 ![side](../../../.images/perception_side.png)
 
-### 2.3 gaps
+### 2.4 gaps
 
 ```bash
 source ~/ros2_ws/install/setup.bash
@@ -60,7 +71,7 @@ ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py terrain_na
 
 ![gap](../../../.images/perception_gap.png)
 
-### 2.4 hurdles
+### 2.5 hurdles
 
 ```bash
 source ~/ros2_ws/install/setup.bash
@@ -69,7 +80,7 @@ ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py terrain_na
 
 ![hurdles](../../../.images/perception_hurdles.png)
 
-### 2.5 stepping stones
+### 2.6 stepping stones
 
 ```bash
 source ~/ros2_ws/install/setup.bash
@@ -103,10 +114,10 @@ ros2 launch ocs2_anymal_loopshaping_mpc perceptive_mpc_demo.launch.py terrain_na
 
 | 参数 | 默认 | 含义 |
 | --- | --- | --- |
-| `terrain_name` | `step.png` | `data/` 下的高程图 |
-| `terrain_scale` | `0.35` | 灰度 → 高度的缩放 |
-| `forward_distance` | `3.0` | 要走的前方距离 [m] |
-| `forward_velocity` | `0.5` | launch 里写死，单位 m/s |
+| `terrain_name` | `stairs.png` | `data/` 下的高程图 |
+| `terrain_scale` | `1.28` | 灰度 → 高度的缩放（楼梯白色=1.28 m） |
+| `forward_distance` | `8.0` | 要走的前方距离 [m]（上楼+平台+下楼） |
+| `forward_velocity` | `0.5` | 单位 m/s |
 | `adaptReferenceToTerrain` | `true` | 机身参考贴地形外推 |
 
 PNG 在节点里被减掉 (0,0) 处高度，所以起点附近高程为零。步态是 1 s 站立 →
