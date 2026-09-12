@@ -212,38 +212,30 @@ namespace ocs2::legged_robot
     void LeggedRobotVisualizer::publishJointTransforms(
         const rclcpp::Time& timeStamp, const vector_t& jointAngles) const
     {
-        if (jointPublisher_ != nullptr)
+        if (jointPublisher_ == nullptr)
         {
-            sensor_msgs::msg::JointState joint_state;
-            joint_state.header.stamp = clock_->now();
-            joint_state.name.resize(12);
-            joint_state.position.resize(12);
-            joint_state.name[0] = "LF_HAA";
-            joint_state.name[1] = "LF_HFE";
-            joint_state.name[2] = "LF_KFE";
-            joint_state.name[3] = "LH_HAA";
-            joint_state.name[4] = "LH_HFE";
-            joint_state.name[5] = "LH_KFE";
-            joint_state.name[6] = "RF_HAA";
-            joint_state.name[7] = "RF_HFE";
-            joint_state.name[8] = "RF_KFE";
-            joint_state.name[9] = "RH_HAA";
-            joint_state.name[10] = "RH_HFE";
-            joint_state.name[11] = "RH_KFE";
-            joint_state.position[0] = jointAngles[0];
-            joint_state.position[1] = jointAngles[1];
-            joint_state.position[2] = jointAngles[2];
-            joint_state.position[3] = jointAngles[3];
-            joint_state.position[4] = jointAngles[4];
-            joint_state.position[5] = jointAngles[5];
-            joint_state.position[6] = jointAngles[6];
-            joint_state.position[7] = jointAngles[7];
-            joint_state.position[8] = jointAngles[8];
-            joint_state.position[9] = jointAngles[9];
-            joint_state.position[10] = jointAngles[10];
-            joint_state.position[11] = jointAngles[11];
-            jointPublisher_->publish(joint_state);
+            return;
         }
+        // qj is Pinocchio actuated order (URDF tree: {LF, LH, RF, RH} on ANYmal C).
+        // ModelSettings.jointNames is only the keep-list; do not use its written order.
+        const auto& model = pinocchioInterface_.getModel();
+        sensor_msgs::msg::JointState joint_state;
+        joint_state.header.stamp = clock_->now();
+        for (pinocchio::JointIndex j = 1; j < static_cast<pinocchio::JointIndex>(model.njoints); ++j)
+        {
+            if (model.nqs[j] != 1)
+            {
+                continue;
+            }
+            const auto qidx = static_cast<Eigen::Index>(model.idx_qs[j] - 6);
+            if (qidx < 0 || qidx >= jointAngles.size())
+            {
+                continue;
+            }
+            joint_state.name.push_back(model.names[j]);
+            joint_state.position.push_back(jointAngles[qidx]);
+        }
+        jointPublisher_->publish(joint_state);
     }
 
 
