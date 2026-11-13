@@ -220,7 +220,10 @@ namespace ocs2::legged_robot
         // ModelSettings.jointNames is only the keep-list; do not use its written order.
         const auto& model = pinocchioInterface_.getModel();
         sensor_msgs::msg::JointState joint_state;
-        joint_state.header.stamp = clock_->now();
+        // Use the same stamp as the base TF. A second clock read lets RViz
+        // interpolate the base between adjacent MPC nodes while the joints
+        // already show the newer node, which appears as whole-body jitter.
+        joint_state.header.stamp = timeStamp;
         for (pinocchio::JointIndex j = 1; j < static_cast<pinocchio::JointIndex>(model.njoints); ++j)
         {
             if (model.nqs[j] != 1)
