@@ -41,7 +41,15 @@ namespace ocs2::legged_robot {
 
     void GaitSchedule::insertModeSequenceTemplate(const ModeSequenceTemplate &modeSequenceTemplate,
                                                   scalar_t startTime, scalar_t finalTime) {
+        // Same contact sequence, new cycle duration: keep the steps already in the
+        // horizon. Replacing them also inserts phaseTransitionStanceTime of STANCE,
+        // which cuts the planned rhythm and makes the robot hitch.
+        const bool sameModeSequence = modeSequenceTemplate.modeSequence == modeSequenceTemplate_.modeSequence;
         modeSequenceTemplate_ = modeSequenceTemplate;
+        if (sameModeSequence) {
+            return;
+        }
+
         auto &eventTimes = modeSchedule_.eventTimes;
         auto &modeSequence = modeSchedule_.modeSequence;
 

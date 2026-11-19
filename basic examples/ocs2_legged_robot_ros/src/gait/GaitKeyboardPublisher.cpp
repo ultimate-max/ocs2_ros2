@@ -34,6 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <algorithm>
 #include <cctype>
+#include <stdexcept>
 #include <ocs2_msgs/msg/mode_schedule.hpp>
 #include <std_msgs/msg/string.hpp>
 
@@ -106,21 +107,90 @@ namespace ocs2::legged_robot {
     }
 
     void GaitKeyboardPublisher::publishGaitCommand(std::string gaitCommand) {
-        std::transform(gaitCommand.begin(), gaitCommand.end(), gaitCommand.begin(),
+        std::string name = gaitCommand;
+        double cycleDuration = -1.0;
+        double stanceDuration = -1.0;
+        const auto at = gaitCommand.find('@');
+        if (at != std::string::npos) {
+            name = gaitCommand.substr(0, at);
+            std::string durationText = gaitCommand.substr(at + 1);
+            const auto colon = durationText.find(':');
+            std::string stanceText;
+            if (colon != std::string::npos) {
+                stanceText = durationText.substr(colon + 1);
+                durationText = durationText.substr(0, colon);
+            }
+            try {
+                size_t used = 0;
+                cycleDuration = std::stod(durationText, &used);
+                if (used != durationText.size() || !(cycleDuration > 0.0)) {
+                    RCLCPP_WARN(logger_, "Gait duration in \"%s\" must be a positive number of seconds.",
+                                gaitCommand.c_str());
+                    return;
+                }
+                if (!stanceText.empty()) {
+                    used = 0;
+                    stanceDuration = std::stod(stanceText, &used);
+                    if (used != stanceText.size() || !(stanceDuration > 0.0) ||
+                        !(stanceDuration < cycleDuration)) {
+                        RCLCPP_WARN(logger_, "Stance duration in \"%s\" must be shorter than the cycle.",
+                                    gaitCommand.c_str());
+                        return;
+                    }
+                }
+            } catch (const std::exception&) {
+                RCLCPP_WARN(logger_, "Could not parse gait duration from \"%s\".", gaitCommand.c_str());
+                return;
+            }
+        }
+        std::transform(name.begin(), name.end(), name.begin(),
                        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (gaitCommand.empty() || gaitCommand == "list") {
-            if (gaitCommand == "list") {
+        if (name.empty() || name == "list") {
+            if (name == "list") {
                 printGaitList(gaitList_);
             }
             return;
         }
         try {
-            const ModeSequenceTemplate modeSequenceTemplate = gaitMap_.at(gaitCommand);
+            // name@cycle:stance keeps the swing longer than the stance by inserting
+            // flight. A symmetric trot cannot: the other diagonal is swinging for
+            // exactly as long as this one is in contact, so a short step is also
+            // a short swing and the foot is still moving when it should plant.
+            if (stanceDuration > 0.0 && stanceDuration < 0.5 * cycleDuration - 1e-3) {
+                const double half = 0.5 * cycleDuration;
+                ModeSequenceTemplate modeSequenceTemplate(
+                    {0.0, stanceDuration, half, half + stanceDuration, cycleDuration},
+                    {LF_RH, FLY, RF_LH, FLY});
+                modeSequenceTemplatePublisher_->publish(createModeSequenceTemplateMsg(modeSequenceTemplate));
+                RCLCPP_INFO(logger_,
+                            "Published '%s' cycle %.3f s, stance %.3f s, swing %.3f s",
+                            name.c_str(), cycleDuration, stanceDuration, cycleDuration - stanceDuration);
+                return;
+            }
+            ModeSequenceTemplate modeSequenceTemplate = gaitMap_.at(name);
+            if (cycleDuration > 0.0) {
+                const double nominal = modeSequenceTemplate.switchingTimes.empty()
+                                           ? 0.0
+                                           : modeSequenceTemplate.switchingTimes.back();
+                if (!(nominal > 1e-6)) {
+                    RCLCPP_WARN(logger_, "Gait \"%s\" has no positive cycle duration to scale.", name.c_str());
+                    return;
+                }
+                const double scale = cycleDuration / nominal;
+                for (auto& t : modeSequenceTemplate.switchingTimes) {
+                    t *= scale;
+                }
+            }
             modeSequenceTemplatePublisher_->publish(
                 createModeSequenceTemplateMsg(modeSequenceTemplate));
-            RCLCPP_INFO(logger_, "Published gait '%s' on mpc_mode_schedule", gaitCommand.c_str());
+            if (cycleDuration > 0.0) {
+                RCLCPP_INFO(logger_, "Published gait '%s' scaled to %.3f s on mpc_mode_schedule",
+                            name.c_str(), cycleDuration);
+            } else {
+                RCLCPP_INFO(logger_, "Published gait '%s' on mpc_mode_schedule", name.c_str());
+            }
         } catch (const std::out_of_range &e) {
-            RCLCPP_WARN(logger_, "Gait \"%s\" not found.", gaitCommand.c_str());
+            RCLCPP_WARN(logger_, "Gait \"%s\" not found.", name.c_str());
             printGaitList(gaitList_);
         }
     }

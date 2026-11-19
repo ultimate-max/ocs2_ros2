@@ -54,7 +54,8 @@ namespace ocs2::legged_robot
          * returns after one user input. */
         void getKeyboardCommand();
 
-        /** Look up gait.info and publish a ModeSchedule on <robot>_mpc_mode_schedule. */
+        /** Look up gait.info and publish a ModeSchedule on <robot>_mpc_mode_schedule.
+         *  "name@seconds" scales that template so the cycle lasts the given duration. */
         void publishGaitCommand(std::string gaitCommand);
 
     private:
