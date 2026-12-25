@@ -47,6 +47,8 @@ namespace ocs2::legged_robot {
          */
         void setModeSchedule(const ModeSchedule &modeSchedule) { modeSchedule_ = modeSchedule; }
 
+        const ModeSequenceTemplate& getModeSequenceTemplate() const { return modeSequenceTemplate_; }
+
         /**
          * Gets the mode schedule.
          *

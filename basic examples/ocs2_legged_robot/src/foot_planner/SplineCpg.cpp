@@ -27,12 +27,14 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 
+#include <algorithm>
+
 #include <ocs2_legged_robot/foot_planner/SplineCpg.h>
 
 
 namespace ocs2::legged_robot {
-    SplineCpg::SplineCpg(CubicSpline::Node liftOff, scalar_t midHeight, CubicSpline::Node touchDown)
-        : midTime_((liftOff.time + touchDown.time) / 2),
+    SplineCpg::SplineCpg(CubicSpline::Node liftOff, scalar_t midHeight, CubicSpline::Node touchDown, scalar_t apexRatio)
+        : midTime_(liftOff.time + std::min(0.95, std::max(0.05, apexRatio)) * (touchDown.time - liftOff.time)),
           leftSpline_(liftOff, CubicSpline::Node{midTime_, midHeight, 0.0}),
           rightSpline_(CubicSpline::Node{midTime_, midHeight, 0.0}, touchDown) {
     }

@@ -138,6 +138,14 @@ namespace ocs2::legged_robot
                                        const PrimalSolution& primalSolution,
                                        const CommandData& command)
     {
+        update(clock_->now(), observation, primalSolution, command);
+    }
+
+    void LeggedRobotVisualizer::update(const rclcpp::Time& timeStamp,
+                                       const SystemObservation& observation,
+                                       const PrimalSolution& primalSolution,
+                                       const CommandData& command)
+    {
         if (observation.time - lastTime_ > minPublishTimeDifference_)
         {
             const auto& model = pinocchioInterface_.getModel();
@@ -147,7 +155,6 @@ namespace ocs2::legged_robot
                                   observation.state, centroidalModelInfo_));
             updateFramePlacements(model, data);
 
-            const auto timeStamp = clock_->now();
             publishObservation(timeStamp, observation);
             publishDesiredTrajectory(timeStamp, command.mpcTargetTrajectories_);
             publishOptimizedStateTrajectory(timeStamp, primalSolution.timeTrajectory_,
@@ -159,6 +166,12 @@ namespace ocs2::legged_robot
 
     void LeggedRobotVisualizer::update(const SystemObservation& observation)
     {
+        update(clock_->now(), observation);
+    }
+
+    void LeggedRobotVisualizer::update(const rclcpp::Time& timeStamp,
+                                       const SystemObservation& observation)
+    {
         if (observation.time - lastTime_ > minPublishTimeDifference_)
         {
             const auto& model = pinocchioInterface_.getModel();
@@ -167,7 +180,7 @@ namespace ocs2::legged_robot
                               centroidal_model::getGeneralizedCoordinates(
                                   observation.state, centroidalModelInfo_));
             updateFramePlacements(model, data);
-            publishObservation(clock_->now(), observation);
+            publishObservation(timeStamp, observation);
             lastTime_ = observation.time;
         }
     }

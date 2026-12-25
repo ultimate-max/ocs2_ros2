@@ -89,7 +89,17 @@ namespace ocs2::legged_robot
                     const PrimalSolution& primalSolution,
                     const CommandData& command) override;
 
+        // ros2_control already supplies the authoritative update timestamp.
+        // Passing it explicitly keeps odom->base on the same clock as the
+        // joint_state_broadcaster transforms.
+        void update(const rclcpp::Time& timeStamp,
+                    const SystemObservation& observation,
+                    const PrimalSolution& primalSolution,
+                    const CommandData& command);
+
         void update(const SystemObservation& observation);
+        void update(const rclcpp::Time& timeStamp,
+                    const SystemObservation& observation);
         void update(const PrimalSolution& primalSolution,
                     const CommandData& command);
 
@@ -107,6 +117,10 @@ namespace ocs2::legged_robot
                                              const scalar_array_t& mpcTimeTrajectory,
                                              const vector_array_t& mpcStateTrajectory,
                                              const ModeSchedule& modeSchedule);
+
+        // ros2_control 的 joint_state_broadcaster 已经在发 /joint_states。
+        // 这里再发一份会盖住实测，而且辅助节点的时钟往往不是仿真时间。
+        void disableJointStatePublisher() { jointPublisher_.reset(); }
 
     protected:
         rclcpp::Clock::SharedPtr clock_;

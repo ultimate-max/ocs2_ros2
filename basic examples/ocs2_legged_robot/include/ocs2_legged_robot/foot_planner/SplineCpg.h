@@ -34,7 +34,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 namespace ocs2::legged_robot {
     class SplineCpg {
     public:
-        SplineCpg(CubicSpline::Node liftOff, scalar_t midHeight, CubicSpline::Node touchDown);
+        // apexRatio is the fraction of the swing at which height peaks. 0.5 is the original midpoint.
+        SplineCpg(CubicSpline::Node liftOff, scalar_t midHeight, CubicSpline::Node touchDown, scalar_t apexRatio = 0.5);
 
         scalar_t position(scalar_t time) const;
 
